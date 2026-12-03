@@ -1389,26 +1389,28 @@ html.night .stat-card{border-color:#2B4466}
       <div class="card-body">
         <p class="st-p">افتح Google Sheets ← Extensions ← Apps Script ← الصق الكود ← Deploy ← New Deployment ← Web App ← Anyone ← انسخ الـ URL.</p>
         <div class="code-block" style="font-size:11px;line-height:1.7;direction:ltr;text-align:left">const SB_URL = 'https://lvhlscprpfewfdyxdilv.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'; // مفتاحك
+const SB_KEY = 'sb_publishable_...'; // المفتاح العام (publishable)
 
 function doGet(e) {
-  syncFromSupabase();
-  return ContentService.createTextOutput('ok');
+  var n = syncFromSupabase();
+  return ContentService.createTextOutput(JSON.stringify({ok:true,rows:n||0})).setMimeType(ContentService.MimeType.JSON);
 }
 
 function syncFromSupabase() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), total = 0;
   [['items','الأصناف'],['movements','الحركات'],['staff','الموظفين']].forEach(function(t) {
     var resp = UrlFetchApp.fetch(SB_URL+'/rest/v1/'+t[0]+'?select=*&order=created_at.asc',
-      {headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+      {headers:{'apikey':SB_KEY}});
     var data = JSON.parse(resp.getContentText());
     if(!data||!data.length) return;
     var s = ss.getSheetByName(t[1]) || ss.insertSheet(t[1]);
+    total += data.length;
     s.clearContents();
     var h = Object.keys(data[0]);
     s.appendRow(h);
     data.forEach(function(r){s.appendRow(h.map(function(k){return r[k]!==null?r[k]:'';}))}); 
   });
+  return total;
 }</div>
         <div class="st-actions" style="margin-top:12px">
           <input class="search-input" id="gsUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="direction:ltr;max-width:520px">
@@ -2009,7 +2011,7 @@ let items=[], movements=[], staff=[], inventorySessions=[], settings={}, gsUrl='
 
 // ═══════════════════ SUPABASE ═══════════════════
 const SB_URL='https://lvhlscprpfewfdyxdilv.supabase.co';
-const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2aGxzY3BycGZld2ZkeXhkaWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzNDI1MDUsImV4cCI6MjA5MDkxODUwNX0.qiTjqrI53xWDDEbABcfDGfW43dTnrBZIzCkgmFIU9y8';
+const SB_KEY='sb_publishable_pJp36FPGpuG7eXi8gGAVsw_kFqJgd8u';
 
 // وضع Supabase Auth: لما RX_SB_AUTH=true الدخول بإيميل/كلمة سر عبر Supabase، وكل الطلبات بتتبعت بتوكن المستخدم (لازم RLS مفعّلة)
 const RX_SB_AUTH=false;
@@ -2017,7 +2019,7 @@ var RX_JWT=null, RX_RT=null, RX_JWT_EXP=0;
 function sbHeaders(){
   return{
     'apikey':SB_KEY,
-    'Authorization':'Bearer '+(RX_JWT||SB_KEY),
+    ...(RX_JWT?{'Authorization':'Bearer '+RX_JWT}:{}),
     'Content-Type':'application/json'
   };
 }
@@ -6792,9 +6794,24 @@ var RX_ROLE = null;
 var RX_ADM=null, RX_ADM_FIRST=false;
 function rxHex(buf){ return Array.prototype.map.call(new Uint8Array(buf),function(x){return ('0'+x.toString(16)).slice(-2)}).join(''); }
 async function rxSha256Hex(t){ return rxHex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))); }
+var RX_ADM_WHY='';
+function rxWhy(e,status){
+  if(status) return 'رد السيرفر HTTP '+status+(status===401||status===403?' (المفتاح مرفوض أو الصلاحيات)':status===404?' (جدول app_settings مش موجود)':'');
+  var n=(e&&e.name)||'', m=(e&&e.message)||'';
+  if(n==='AbortError') return 'انتهت مهلة الاتصال (12 ثانية). الشبكة بطيئة أو Supabase محجوب عندك';
+  if(location.protocol==='file:') return 'الملف مفتوح من الجهاز مباشرة. ارفعه على رابط HTTPS';
+  if(navigator.onLine===false) return 'الجهاز مفصول عن الإنترنت';
+  return 'المتصفح منع أو فشل الطلب لـ supabase.co ('+(m||n||'خطأ شبكة')+'). جرّب شبكة تانية أو VPN، وتأكد إن supabase.co بيفتح عندك';
+}
 async function rxAdmLoad(){
-  try{ var r=await fetch(SB_URL+'/rest/v1/app_settings?select=value&key=eq.admin_auth',{headers:sbHeaders()});
-    if(r.ok){ var d=await r.json(); if(d.length&&d[0].value){ RX_ADM=JSON.parse(d[0].value); try{localStorage.setItem('rx_admin_auth',d[0].value);}catch(e){} return 'ok'; } RX_ADM=null; return 'none'; } }catch(e){}
+  RX_ADM_WHY='';
+  for(var k=0;k<2;k++){
+    var ctl=new AbortController(), tm=setTimeout(function(){ctl.abort();},12000);
+    try{ var r=await fetch(SB_URL+'/rest/v1/app_settings?select=value&key=eq.admin_auth',{headers:sbHeaders(),signal:ctl.signal}); clearTimeout(tm);
+      if(r.ok){ var d=await r.json(); if(d.length&&d[0].value){ RX_ADM=JSON.parse(d[0].value); try{localStorage.setItem('rx_admin_auth',d[0].value);}catch(e){} return 'ok'; } RX_ADM=null; return 'none'; }
+      RX_ADM_WHY=rxWhy(null,r.status); }catch(e){ clearTimeout(tm); RX_ADM_WHY=rxWhy(e); }
+    await new Promise(function(z){setTimeout(z,600);});
+  }
   try{ var l=localStorage.getItem('rx_admin_auth'); if(l){ RX_ADM=JSON.parse(l); return 'ok'; } }catch(e){}
   return 'offline';
 }
@@ -6817,14 +6834,14 @@ async function rxAuthFirstRunUi(){
   if(w) w.style.display=(RX_ADM_FIRST&&!_rxUserMode)?'block':'none';
   if(RX_ADM_FIRST&&!_rxUserMode){ if(sub) sub.textContent='أول تشغيل: أنشئ كلمة سر قوية للمدير (10 حروف على الأقل). هتتخزن مشفّرة فقط.'; if(btn) btn.textContent='إنشاء كلمة السر'; }
   else { if(btn) btn.textContent='دخول'; }
-  if(st==='offline'){ var e=document.getElementById('authErr'); if(e){ e.textContent='مفيش اتصال بقاعدة البيانات، ومفيش نسخة محلية لكلمة السر'; e.style.display='block'; } }
+  if(st==='offline'){ var e=document.getElementById('authErr'); if(e){ e.textContent='تعذّر الاتصال بقاعدة البيانات. السبب: '+RX_ADM_WHY; e.style.display='block'; } }
 }
 async function tryLogin(){
   var pass=document.getElementById('authPwd').value, err=document.getElementById('authErr');
-  var fail=function(m){ if(err){ err.textContent=m; err.style.display='block'; setTimeout(function(){ err.style.display='none'; },3500); } };
+  var fail=function(m){ if(err){ err.textContent=m; err.style.display='block'; setTimeout(function(){ err.style.display='none'; },9000); } };
   if(!(window.crypto&&crypto.subtle)){ fail('افتح الموقع من رابط HTTPS (التشفير مش متاح هنا)'); return; }
   var st=await rxAdmLoad();
-  if(st==='offline'){ fail('مفيش اتصال بقاعدة البيانات ومفيش نسخة محلية. جرّب تاني'); return; }
+  if(st==='offline'){ fail('تعذّر الاتصال بقاعدة البيانات. السبب: '+RX_ADM_WHY); return; }
   if(st==='none'){
     var p2=(document.getElementById('authPwd2')||{}).value||'';
     var why=rxStrongPw(pass); if(why){ fail(why); return; }
