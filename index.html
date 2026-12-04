@@ -2014,7 +2014,7 @@ const SB_URL='https://lvhlscprpfewfdyxdilv.supabase.co';
 const SB_KEY='sb_publishable_pJp36FPGpuG7eXi8gGAVsw_kFqJgd8u';
 
 // وضع Supabase Auth: لما RX_SB_AUTH=true الدخول بإيميل/كلمة سر عبر Supabase، وكل الطلبات بتتبعت بتوكن المستخدم (لازم RLS مفعّلة)
-const RX_SB_AUTH=false;
+const RX_SB_AUTH=true;
 var RX_JWT=null, RX_RT=null, RX_JWT_EXP=0;
 function sbHeaders(){
   return{
@@ -6828,7 +6828,7 @@ async function rxSessStart(role,uid){
 }
 function rxSessClear(){ RX_JWT=null; RX_RT=null; ['rx_rt','rx_tok','rx_role','rx_user','rx_logged'].forEach(function(k){sessionStorage.removeItem(k);}); try{localStorage.removeItem('rx_sess_v');}catch(e){} }
 async function rxAuthFirstRunUi(){
-  if(RX_SB_AUTH){ var u0=document.getElementById('authUser'); if(u0){ u0.readOnly=false; u0.value=''; u0.placeholder='الإيميل'; u0.type='email'; } var c0=document.getElementById('authAdminLbl'); if(c0) c0.style.display='none'; return; }
+  if(RX_SB_AUTH){ var u0=document.getElementById('authUser'); if(u0){ u0.readOnly=false; u0.value=''; u0.placeholder='اسم المستخدم (أو الإيميل للمدير)'; u0.type='text'; } var c0=document.getElementById('authAdminLbl'); if(c0) c0.style.display='none'; return; }
   var st=await rxAdmLoad(); RX_ADM_FIRST=(st==='none');
   var w=document.getElementById('authPwd2Wrap'), sub=document.querySelector('#authContainer .auth-sub'), btn=document.getElementById('authBtn');
   if(w) w.style.display=(RX_ADM_FIRST&&!_rxUserMode)?'block':'none';
@@ -7088,6 +7088,30 @@ function rxOpenUser(id){
 function rxGroupAll(gi,v){ document.querySelectorAll('#uPerms .u-pg[data-g="'+gi+'"] input').forEach(function(c){c.checked=v;}); }
 function rxPreset(n){ var set=RX_PRESETS[n]||[]; document.querySelectorAll('#uPerms input[data-perm]').forEach(function(c){c.checked=set.indexOf(c.getAttribute('data-perm'))>-1;}); }
 function rxPermAll(v){ document.querySelectorAll('#uPerms input[data-perm]').forEach(function(c){c.checked=v;}); }
+// استدعاء دالة rx-users (Edge Function): بتنشئ وتعدّل وتحذف حساب Auth والصلاحيات بمفتاح service role محفوظ في Supabase مش في الموقع
+var RX_EMAIL_DOMAIN='rxstore.app';
+function rxUserToEmail(n){
+  var u=String(n||'').trim().toLowerCase();
+  if(u.indexOf('@')>-1) return u;
+  if(/^[a-z0-9][a-z0-9_]{0,39}$/.test(u)) return u+'@'+RX_EMAIL_DOMAIN;
+  var b=new TextEncoder().encode(u), h=''; for(var i=0;i<b.length;i++) h+=('0'+b[i].toString(16)).slice(-2);
+  return 'x-'+h+'@'+RX_EMAIL_DOMAIN;
+}
+function rxEmailToUser(e){
+  e=String(e||''); var k=e.lastIndexOf('@'); if(k<0||e.slice(k+1)!==RX_EMAIL_DOMAIN) return e;
+  var l=e.slice(0,k); if(l.indexOf('x-')!==0) return l;
+  try{ var h=l.slice(2), a=[]; for(var i=0;i<h.length;i+=2) a.push(parseInt(h.substr(i,2),16)); return new TextDecoder().decode(new Uint8Array(a)); }catch(x){ return l; }
+}
+async function rxAdminCall(body){
+  try{
+    if(RX_JWT&&Date.now()>RX_JWT_EXP) await rxSbRefresh();
+    var r=await fetch(SB_URL+'/functions/v1/rx-users',{method:'POST',headers:sbHeaders(),body:JSON.stringify(body)});
+    var d=null; try{ d=await r.json(); }catch(e){}
+    if(r.ok&&d&&d.ok) return {ok:true,user_id:d.user_id};
+    if(r.status===404) return {ok:false,error:'الدالة rx-users مش منشورة في Supabase (اتبع خطوات النشر)'};
+    return {ok:false,error:(d&&d.error)||('HTTP '+r.status)};
+  }catch(e){ return {ok:false,error:'تعذّر الاتصال بالدالة: '+(e&&e.message||'')}; }
+}
 async function rxSaveUser(){
   if(!rxCanManage()){ rxDeny('users'); return; }
   var name=document.getElementById('uName').value.trim(), pw=document.getElementById('uPass').value;
@@ -7104,6 +7128,21 @@ async function rxSaveUser(){
   if(utype&&!place){ er('التقييد بنوع المستخدم محتاج اسم مكان'); return; }
   var dis=document.getElementById('uDisabled').checked;
   if(RX_USER&&u&&u.id===RX_USER.id&&(dis||!perms.users)){ er('مينفعش تعطّل نفسك أو تشيل صلاحية المستخدمين من حسابك'); return; }
+  var email='';
+  if(RX_SB_AUTH){
+    if(name.length>40){ er('الاسم 40 حرف بالكتير في وضع Auth'); return; }
+    if(name.indexOf('@')>-1){ er('مينفعش الاسم يحتوي على @'); return; }
+    if(!utype){ er('في وضع Supabase Auth لازم تختار صيدلية أو دور'); return; }
+    var btn=document.querySelector('#userModal .btn-teal'); if(btn) btn.disabled=true;
+    var res;
+    if(u&&u.authId) res=await rxAdminCall({action:'update',user_id:u.authId,username:(u.name!==name?name:undefined),role:utype,place:place,perms:perms,disabled:dis,password:pw||undefined});
+    else res=await rxAdminCall({action:'create',username:name,password:pw,role:utype,place:place,perms:perms});
+    if(btn) btn.disabled=false;
+    if(!res.ok){ er('❌ '+res.error); return; }
+    if(!u){ u={id:'u'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36)}; rxUsers.push(u); }
+    u.authId=res.user_id||(u&&u.authId); delete u.email; u.name=name; u.place=place; u.utype=utype; delete u.scoped; u.perms=perms; u.disabled=dis; delete u.hash; delete u.salt;
+    await rxPersistUsers(); closeModal('userModal'); rxRenderUsers(); return;
+  }
   if(!u){ u={id:'u'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36)}; rxUsers.push(u); }
   u.name=name; u.place=place; u.utype=utype; delete u.scoped; u.perms=perms; u.disabled=dis;
   if(pw||!u.hash){ u.salt=rxSalt(); u.hash=await rxHash(u.salt,pw); }
@@ -7113,6 +7152,7 @@ async function rxToggleUser(id){
   if(!rxCanManage()){ rxDeny('users'); return; }
   var u=rxUsers.find(function(x){return x.id===id}); if(!u) return;
   if(RX_USER&&u.id===RX_USER.id){ alert('مينفعش تعطّل حسابك الحالي'); return; }
+  if(RX_SB_AUTH&&u.authId){ var rs=await rxAdminCall({action:'update',user_id:u.authId,disabled:!u.disabled}); if(!rs.ok){ alert('❌ '+rs.error); return; } }
   u.disabled=!u.disabled; await rxPersistUsers(); rxRenderUsers();
 }
 async function rxDeleteUser(id){
@@ -7120,6 +7160,7 @@ async function rxDeleteUser(id){
   var u=rxUsers.find(function(x){return x.id===id}); if(!u) return;
   if(RX_USER&&u.id===RX_USER.id){ alert('مينفعش تحذف حسابك الحالي'); return; }
   if(!confirm('حذف المستخدم "'+u.name+'"؟')) return;
+  if(RX_SB_AUTH&&u.authId){ var rd=await rxAdminCall({action:'delete',user_id:u.authId}); if(!rd.ok){ alert('❌ '+rd.error); return; } }
   rxUsers=rxUsers.filter(function(x){return x.id!==id}); await rxPersistUsers(); rxRenderUsers();
 }
 
@@ -7399,16 +7440,16 @@ async function rxSbProfile(uid,email){
   if(!r.ok) return false; var a=await r.json(); if(!a.length) return false; var p=a[0];
   if(p.role==='admin'){ RX_ROLE='admin'; RX_USER=null; RX_PERMS={}; return true; }
   if(p.role!=='pharm'&&p.role!=='ward') return false;
-  RX_ROLE='admin'; RX_USER={id:uid,name:email||'user',place:p.place||'',utype:p.role,perms:(p.perms&&typeof p.perms==='object')?p.perms:{dash_view:true,request:true}};
+  RX_ROLE='admin'; RX_USER={id:uid,name:rxEmailToUser(email)||'user',place:p.place||'',utype:p.role,perms:(p.perms&&typeof p.perms==='object')?p.perms:{dash_view:true,request:true}};
   RX_PERMS=rxUserPerms(RX_USER); return true;
 }
 async function rxSbLoginFlow(){
-  var email=(document.getElementById('authUser').value||'').trim().toLowerCase(), pw=document.getElementById('authPwd').value;
+  var typed=(document.getElementById('authUser').value||'').trim(), email=rxUserToEmail(typed), pw=document.getElementById('authPwd').value;
   var fail=function(m){ var e=document.getElementById('authErr'); if(e){ e.textContent=m; e.style.display='block'; setTimeout(function(){e.style.display='none';},3500);} };
-  if(!email||!pw){ fail('اكتب الإيميل وكلمة السر'); return; }
+  if(!email||!pw){ fail('اكتب اسم المستخدم وكلمة السر'); return; }
   var lk=rxLockLeft('sb:'+email); if(lk){ fail('محاولات كتير غلط. استنى '+lk+' دقيقة'); return; }
   var d=await rxSbTokenCall('password',{email:email,password:pw});
-  if(!d){ var l2=rxLockFail('sb:'+email); fail(l2?'محاولات كتير غلط. استنى '+l2+' دقيقة':'الإيميل أو كلمة السر غير صحيحة'); return; }
+  if(!d){ var l2=rxLockFail('sb:'+email); fail(l2?'محاولات كتير غلط. استنى '+l2+' دقيقة':'اسم المستخدم أو كلمة السر غير صحيحة'); return; }
   rxLockClear('sb:'+email);
   if(!(await rxSbProfile(d.user.id,email))){ RX_JWT=null; RX_RT=null; fail('الحساب مالوش صلاحية على النظام. كلّم المدير'); return; }
   sessionStorage.setItem('rx_logged_sb','1'); closeAuth();
