@@ -1441,7 +1441,7 @@ function syncFromSupabase() {
 
     <div class="card st-card"><div class="st-head"><span class="st-ic ">💾</span><div><div class="st-t">النسخ الاحتياطي</div><div class="st-s">نسخة JSON كاملة قابلة للاستعادة</div></div></div>
       <div class="card-body"><p class="st-p">احتفظ بنسخة احتياطية بشكل دوري.</p>
-        <div class="st-actions"><button class="btn btn-blue" onclick="exportBackup()">💾 تصدير نسخة احتياطية</button></div></div></div>
+        <div class="st-actions"><button class="btn btn-blue" onclick="exportBackup()">💾 تصدير نسخة احتياطية</button><span id="rxBkLbl" style="font-size:12px;color:var(--text2);align-self:center;margin-inline-start:10px"></span></div></div></div>
 
     <div class="card st-card st-wide"><div class="st-head"><span class="st-ic ">📂</span><div><div class="st-t">الاستيراد</div><div class="st-s">استعادة من نسخة احتياطية</div></div></div>
       <div class="card-body"><p class="st-p">اختر ملف .json من نسخة احتياطية سابقة.</p>
@@ -4947,8 +4947,10 @@ function exportBackup(){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
   a.download='مخزن_المحاليل_backup_'+new Date().toISOString().split('T')[0]+'.json';
+  a.style.display='none'; document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} },8000);
+  try{ rxBackupMark(); }catch(e){}
 }
 
 function rxValidateBackup(bk){
@@ -7474,6 +7476,26 @@ function printStockCard(id){
 }
 (function(){ var v=window.viewItemMov; window.viewItemMov=function(id){ v(id); var t=document.getElementById('imTitle'); if(t&&!document.getElementById('rxCardBtn')){ var b=document.createElement('button'); b.id='rxCardBtn'; b.className='btn btn-ghost btn-sm'; b.style.marginInlineStart='auto'; b.textContent='🖨 كارت الصنف'; b.onclick=function(){printStockCard(currentItemId)}; t.parentElement.insertBefore(b,t.parentElement.querySelector('.close-btn')); } }; })();
 // ══════════ تذكير النسخ الاحتياطي ══════════
+function rxBackupMark(){
+  var t=Date.now();
+  try{ localStorage.setItem('rx_last_backup',String(t)); localStorage.removeItem('rx_bk_snooze'); }catch(e){}
+  try{ sbUpsert('app_settings',[{key:'last_backup',value:JSON.stringify({ts:t,by:(typeof rxActor==='function'?rxActor():'')})}]); }catch(e){}
+  try{ rxBackupBar(); }catch(e){} try{ refreshBell(); }catch(e){} try{ rxBackupLbl(); }catch(e){}
+}
+function rxBackupLbl(){
+  var e=document.getElementById('rxBkLbl'); if(!e) return;
+  var t=parseInt(localStorage.getItem('rx_last_backup')||'0',10);
+  e.textContent=t?('آخر نسخة: '+new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})):'لم تُحفظ نسخة بعد';
+}
+async function rxBackupLoad(){
+  try{ var r=await fetch(SB_URL+'/rest/v1/app_settings?select=value&key=eq.last_backup',{headers:sbHeaders()}); if(!r.ok) return; var rows=await r.json();
+    if(rows.length&&rows[0].value){ var o=JSON.parse(rows[0].value), t=parseInt(o.ts||0,10), l=parseInt(localStorage.getItem('rx_last_backup')||'0',10);
+      if(t>l){ localStorage.setItem('rx_last_backup',String(t)); }
+      else if(l>t){ try{ sbUpsert('app_settings',[{key:'last_backup',value:JSON.stringify({ts:l,by:''})}]); }catch(e){} } }
+    else { var l2=parseInt(localStorage.getItem('rx_last_backup')||'0',10); if(l2) try{ sbUpsert('app_settings',[{key:'last_backup',value:JSON.stringify({ts:l2,by:''})}]); }catch(e){} }
+    rxBackupBar(); refreshBell(); rxBackupLbl();
+  }catch(e){}
+}
 function rxBackupAgeH(){ var t=parseInt(localStorage.getItem('rx_last_backup')||'0',10); return t?(Date.now()-t)/36e5:Infinity; }
 function rxBackupOverdue(){ return rxBackupAgeH()>24; }
 function rxBackupBar(){
@@ -7533,9 +7555,18 @@ function rxAlerts(){
   try{ if(rxQ.length){ var cf=rxQ.filter(function(x){return x.status==='conflict'}).length; add('queue',cf?'c':'w','📤',rxQ.length+' حركة في طابور الإرسال',cf?cf+' منها تحتاج قرارك':'بانتظار عودة الاتصال',"rxOpenQueue()",rxQ.length+':'+cf); } }catch(e){}
   return out;
 }
-function rxBellKey(){ return 'rx_bell_'+(RX_USER?RX_USER.id:(RX_ROLE||'x')); }
+function rxBellKey(){ return 'rx_bell_'+(RX_USER?RX_USER.id:'admin'); }
 function rxBellState(){ try{ return JSON.parse(localStorage.getItem(rxBellKey())||'{}')||{}; }catch(e){ return {}; } }
-function rxBellSave(st){ try{ localStorage.setItem(rxBellKey(),JSON.stringify(st)); }catch(e){} }
+function rxBellSave(st){ try{ localStorage.setItem(rxBellKey(),JSON.stringify(st)); }catch(e){}
+  clearTimeout(window._rxBellT); window._rxBellT=setTimeout(function(){ try{ sbUpsert('app_settings',[{key:rxBellKey(),value:JSON.stringify(st)}]); }catch(e){} },800); }
+async function rxBellLoad(){
+  try{ var k=rxBellKey(); var r=await fetch(SB_URL+'/rest/v1/app_settings?select=value&key=eq.'+encodeURIComponent(k),{headers:sbHeaders()}); if(!r.ok) return; var rows=await r.json();
+    if(rows.length&&rows[0].value){ var rm=JSON.parse(rows[0].value)||{}, l=rxBellState(); l.read=l.read||{}; l.snooze=l.snooze||{};
+      Object.keys(rm.read||{}).forEach(function(a){ if(l.read[a]===undefined) l.read[a]=rm.read[a]; });
+      Object.keys(rm.snooze||{}).forEach(function(a){ if(a.slice(-4)==='_sig'){ if(l.snooze[a]===undefined) l.snooze[a]=rm.snooze[a]; } else if((rm.snooze[a]||0)>(l.snooze[a]||0)){ l.snooze[a]=rm.snooze[a]; l.snooze[a+'_sig']=rm.snooze[a+'_sig']; } });
+      try{ localStorage.setItem(k,JSON.stringify(l)); }catch(e){} refreshBell(); }
+  }catch(e){}
+}
 function rxBellList(){
   var st=rxBellState(); st.read=st.read||{}; st.snooze=st.snooze||{}; var now=Date.now();
   return rxAlerts().filter(function(a){return !(st.snooze[a.id]&&st.snooze[a.id]>now&&st.snooze[a.id+'_sig']===a.sig);}).map(function(a){ a.unread=st.read[a.id]!==a.sig; return a; });
@@ -7555,6 +7586,7 @@ function rxBellRender(){
     h+='<div class="bp-i s'+a.sev+(a.unread?'':' rd')+'" data-id="'+a.id+'" onclick="rxBellGo(\''+a.id+'\')"><span class="bp-dot"></span><i>'+a.ic+'</i><div><b>'+dxEsc(a.t)+'</b>'+(a.s?'<small>'+dxEsc(a.s)+'</small>':'')+'</div><span class="bp-sz" onclick="event.stopPropagation();this.parentNode.classList.add(\'szo\')">⏰ غفوة</span><span class="bp-szm" onclick="event.stopPropagation()"><span onclick="rxBellSnooze(\''+a.id+'\',1)">ساعة</span><span onclick="rxBellSnooze(\''+a.id+'\',2)">للغد</span></span></div>'; }); }
   p.innerHTML=h; refreshBell();
 }
+function rxBellSeen(){ try{ var st=rxBellState(); st.read=st.read||{}; rxBellList().forEach(function(a){ st.read[a.id]=a.sig; }); rxBellSave(st); refreshBell(); }catch(e){} }
 function rxBellFilter(k){ _rxBellFilter=k; rxBellRender(); }
 function rxBellMarkAll(){ var st=rxBellState(); st.read=st.read||{}; rxAlerts().forEach(function(a){st.read[a.id]=a.sig}); rxBellSave(st); rxBellRender(); refreshBell(); }
 function rxBellSnooze(id,mode){ var a=rxAlerts().find(function(x){return x.id===id}); if(!a) return; var st=rxBellState(); st.snooze=st.snooze||{}; var t=new Date(); if(mode===1) t=new Date(Date.now()+36e5); else { t.setDate(t.getDate()+1); t.setHours(8,0,0,0); } st.snooze[id]=t.getTime(); st.snooze[id+'_sig']=a.sig; rxBellSave(st); rxBellRender(); refreshBell(); }
@@ -7562,7 +7594,7 @@ function rxBellGo(id){ var a=rxAlerts().find(function(x){return x.id===id}); if(
 function tbBellClick(ev){
   if(ev&&ev.stopPropagation) ev.stopPropagation();
   var p=document.getElementById('bellPanel');
-  if(p){ p.remove(); return; }
+  if(p){ rxBellSeen(); p.remove(); return; }
   p=document.createElement('div'); p.id='bellPanel'; p.className='bell-panel'; document.body.appendChild(p); rxBellRender();
   var b=document.getElementById('tbBell').getBoundingClientRect();
   p.style.top=(b.bottom+8)+'px'; var l=Math.max(8,Math.min(b.left,window.innerWidth-p.offsetWidth-8)); p.style.left=l+'px';
@@ -7634,7 +7666,7 @@ RX_AUDIT_FNS.concat(['fixStockToExpected','syncItemLedger','saveSettings','impor
     return v;
   };
 });
-var _rxExpBk=window.exportBackup; if(typeof _rxExpBk==='function') window.exportBackup=function(){ rxLog('نسخة احتياطية','تنزيل نسخة احتياطية'); try{localStorage.setItem('rx_last_backup',String(Date.now()));}catch(e){} return _rxExpBk.apply(this,arguments); };
+var _rxExpBk=window.exportBackup; if(typeof _rxExpBk==='function') window.exportBackup=function(){ rxLog('نسخة احتياطية','تنزيل نسخة احتياطية'); return _rxExpBk.apply(this,arguments); };
 function rxRenderAudit(){
   var tb=document.getElementById('auTbody'); if(!tb) return;
   var q=(document.getElementById('auSearch').value||'').trim().toLowerCase(), su=document.getElementById('auUser'), st=document.getElementById('auType');
@@ -7662,16 +7694,18 @@ function rxAuthWhyClear(){
   try{ var e=document.getElementById('authErr'); if(e&&e.getAttribute('data-keep')){ e.style.display='none'; e.textContent=''; e.removeAttribute('data-keep'); } }catch(_){}
 }
 function rxSessSave(rt){
-  /* لا نحفظ الجلسة: تسجيل الدخول مطلوب في كل مرة */
-  return;
+  /* الجلسة بتتحفظ للتاب الحالي بس (sessionStorage): F5 بيفضل داخل، وفتح الموقع من جديد بيطلب الدخول */
+  try{ sessionStorage.setItem('rx_rt',rt); }catch(e){}
 }
 function rxSessRead(){
+  try{ var a=sessionStorage.getItem('rx_rt'); if(a) return a; }catch(e){}
   return null;
 }
 function rxSessWipe(){
   try{ sessionStorage.removeItem('rx_rt'); }catch(e){}
   try{ localStorage.removeItem('rx_sess'); }catch(e){}
 }
+try{ localStorage.removeItem('rx_sess'); localStorage.removeItem('rx_sess_v'); }catch(e){}
 function rxJwtInfo(t){
   try{
     var p=String(t||'').split('.'); if(p.length<2) return null;
@@ -7742,7 +7776,7 @@ async function rxSbLoginFlow(){
 }
 async function rxSbRestore(){
   var rt=rxSessRead();
-  if(!rt){ rxAuthWhy('مفيش جلسة محفوظة على الجهاز ده. اكتب كلمة السر مرة واحدة، وبعد كده مش هتتطلب تاني.'); return false; }
+  if(!rt){ return false; }
   RX_RT=rt;
   var d=await rxSbTokenCall('refresh_token',{refresh_token:rt});
   if(!d){
@@ -7771,13 +7805,12 @@ async function rxSbRestore(){
   if(/[?&]rxtest=1/.test(location.search)){ setTimeout(function(){ try{ rxRunTests(); }catch(e){ console.error(e); } },60); return; }
   if(RX_SB_AUTH){
     try{
-      try{ rxSessClear(); }catch(_){}
       var _eh=document.getElementById('authErr');
-      if(false){ _eh.textContent='جاري استرجاع الجلسة...'; _eh.style.display='block'; _eh.style.opacity='.7'; _eh.setAttribute('data-keep','1'); }
-      var okRestore=false;
+      if(rxSessRead()){ _eh.textContent='جاري استرجاع الجلسة...'; _eh.style.display='block'; _eh.style.opacity='.7'; _eh.setAttribute('data-keep','1'); }
+      var okRestore=await rxSbRestore();
       if(_eh) _eh.style.opacity='';
       if(okRestore){ rxAuthWhyClear(); closeAuth(); }
-      else { rxAuthWhy(''); rxAuthFirstRunUi(); if(RX_AUTH_WHY) rxAuthWhy(RX_AUTH_WHY); }
+      else { rxAuthFirstRunUi(); if(RX_AUTH_WHY) rxAuthWhy(RX_AUTH_WHY); }
     }catch(e){
       rxAuthWhy('تعذّر استرجاع الجلسة: '+((e&&e.message)||e));
       try{ rxAuthFirstRunUi(); }catch(_){}
@@ -7995,6 +8028,10 @@ function rxToggleTheme(){ var t=rxCurTheme()==='night'?'day':'night'; rxApplyThe
 
 function dzGate(cb,id){var b=document.getElementById(id);if(b)b.disabled=!cb.checked;}
 (function(){function u(){var l=document.getElementById('sbLabel'),d=document.getElementById('sbDot'),t=document.getElementById('stSyncTxt'),x=document.getElementById('stSyncDot');if(!t||!l)return;t.textContent=l.textContent||'—';var on=/متصل|مزامن|محفوظ/.test(l.textContent)&&!/غير/.test(l.textContent);x.className='st-dot '+(on?'on':(/غير|خطأ|تعذ/.test(l.textContent)?'off':''));}setInterval(u,1500);})();
+</script>
+<script>
+(function(){ var c=window.closeAuth; if(typeof c!=='function') return; window.closeAuth=function(){ c.apply(this,arguments); setTimeout(function(){ try{ rxBellLoad(); rxBackupLoad(); rxBackupLbl(); }catch(e){} },1800); }; })();
+document.addEventListener('click',function(ev){ var p=document.getElementById('bellPanel'); if(p&&!p.contains(ev.target)&&!(ev.target.closest&&ev.target.closest('#tbBell'))){ try{ rxBellSeen(); }catch(e){} p.remove(); } },true);
 </script>
 </body>
 </html>
