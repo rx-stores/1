@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>document.documentElement.classList.add("rx-auth-on");</script>
 <title>RxStore — مخزن المحاليل الطبية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 /* ═══════════════════════════════════════════════════════════
    RxStore Smart Medical ERP — Design System
@@ -803,7 +805,7 @@ html.night .stat-card{border-color:#2B4466}
       <div class="sb-status" id="rxQChip" style="display:none;cursor:pointer;background:#FFF7E6;border-color:#F59E0B" onclick="rxOpenQueue()" title="حركات محفوظة على الجهاز بانتظار الإرسال">📡 <span id="rxQN">0</span> بالطابور</div>
       <div class="sb-status tb-sync" id="sbStatus" title="حالة الاتصال بقاعدة البيانات">
         <div class="sb-dot loading" id="sbDot"></div>
-        <span id="sbLabel">جاري الاتصال...</span>
+        <span id="sbLabel">جاري الاتصال...</span><span id="sbWhen" style="opacity:.7;font-size:10.5px;margin-right:4px;white-space:nowrap"></span>
       </div>
       <div class="sb-status tb-sync" id="gsSheetStatus" style="display:flex" title="حالة مزامنة Google Sheets">
         <div class="sb-dot" id="gsDot2"></div>
@@ -905,8 +907,8 @@ html.night .stat-card{border-color:#2B4466}
         </div>
         <div class="card-body">
           <div class="search-row">
-            <input class="search-input" id="itemSearch" placeholder="🔍 ابحث باسم الصنف أو رقم الصفحة..." oninput="filterItems()">
-            <select class="filter-select" id="itemFilter" onchange="filterItems()">
+            <input class="search-input" id="itemSearch" placeholder="🔍 ابحث باسم الصنف أو رقم الصفحة..." oninput="rxDeb('items',filterItems)">
+            <select class="filter-select" id="itemFilter" aria-label="تصفية الأصناف حسب الحالة" onchange="filterItems()">
               <option value="">كل الأصناف</option>
               <option value="good">رصيد جيد</option>
               <option value="low">منخفض</option>
@@ -937,17 +939,17 @@ html.night .stat-card{border-color:#2B4466}
         </div>
         <div class="card-body">
           <div class="search-row">
-            <input class="search-input" id="movSearch" placeholder="🔍 بحث..." oninput="filterMovements()">
-            <select class="filter-select" id="movFiscalF" onchange="filterMovements()">
+            <input class="search-input" id="movSearch" placeholder="🔍 بحث..." oninput="rxDeb('mov',filterMovements)">
+            <select class="filter-select" id="movFiscalF" aria-label="تصفية بالسنة المالية" onchange="filterMovements()">
               <option value="">كل السنوات</option>
             </select>
-            <select class="filter-select" id="movTypeF" onchange="filterMovements()">
+            <select class="filter-select" id="movTypeF" aria-label="تصفية بنوع الحركة" onchange="filterMovements()">
               <option value="">الكل</option>
               <option value="صرف">📤 صرف</option>
               <option value="وارد">📥 وارد</option>
             </select>
-            <input type="month" class="filter-select" id="movMonthF" onchange="filterMovements()" style="direction:ltr">
-            <select class="filter-select" id="movItemF" onchange="filterMovements()">
+            <input type="month" class="filter-select" id="movMonthF" aria-label="تصفية بالشهر" onchange="filterMovements()" style="direction:ltr">
+            <select class="filter-select" id="movItemF" aria-label="تصفية بالصنف" onchange="filterMovements()">
               <option value="">كل الأصناف</option>
             </select>
           </div>
@@ -959,6 +961,7 @@ html.night .stat-card{border-color:#2B4466}
               <tbody id="movTbody"></tbody>
             </table>
           </div>
+          <div id="movPager"></div>
         </div>
       </div>
     </div>
@@ -974,7 +977,7 @@ html.night .stat-card{border-color:#2B4466}
 
           <!-- اختيار نوع الحركة -->
           <div class="fg" style="margin-bottom:16px">
-            <label>نوع الحركة *</label>
+            <label for="fMovType">نوع الحركة *</label>
             <select id="fMovType" onchange="onMovTypeChange()">
               <option value="صرف">📤 صرف — إذن صرف (صنف واحد)</option>
               <option value="صرف-إذن-كامل">📋 صرف — إذن كامل (أصناف متعددة)</option>
@@ -986,52 +989,52 @@ html.night .stat-card{border-color:#2B4466}
           <div id="singleMovForm">
           <div class="form-grid">
             <div class="fg">
-              <label>الصنف *</label>
+              <label for="fMovItem">الصنف *</label>
               <select id="fMovItem" onchange="showStockHint();updateExpiryVisibility()">
                 <option value="">— اختر الصنف —</option>
               </select>
             </div>
             <div class="fg">
-              <label>الكمية *</label>
+              <label for="fMovQty">الكمية *</label>
               <input type="number" id="fMovQty" min="1" placeholder="0">
             </div>
             <div class="fg">
-              <label id="fDocLabel">رقم إذن الصرف *</label>
+              <label id="fDocLabel" for="fMovDoc">رقم إذن الصرف *</label>
               <input type="text" id="fMovDoc" placeholder="مثال: ص-2025-001">
             </div>
             <div class="fg" id="fMovPartyWrap">
-              <label id="fPartyLabel">الدور / الجهة *</label>
+              <label id="fPartyLabel" for="fMovParty">الدور / الجهة *</label>
               <input type="text" id="fMovParty" placeholder="مثال: العناية المركزة — دور 3" style="display:none">
             </div>
             <div class="fg">
-              <label>المسؤول *</label>
+              <label for="fMovStaff">المسؤول *</label>
               <select id="fMovStaff">
                 <option value="">— اختر الموظف —</option>
               </select>
             </div>
             <div class="fg">
-              <label>التاريخ *</label>
+              <label for="fMovDate">التاريخ *</label>
               <input type="date" id="fMovDate" style="direction:ltr">
             </div>
             <!-- حقل ملاحظات أخرى -->
             <div class="fg span-all" id="fMovPartyOtherWrap" style="display:none">
-              <label id="fMovPartyOtherLabel">تفاصيل</label>
+              <label id="fMovPartyOtherLabel" for="fMovPartyOther">تفاصيل</label>
               <input id="fMovPartyOther" placeholder="مثال: سلفة إلى م. الباطنة التخصصي"
                 oninput="document.getElementById('fMovParty').value='أخرى — '+this.value">
             </div>
             <!-- تاريخ الصلاحية — يظهر حسب نوع الحركة -->
             <div class="fg" id="expiryDateWrap" style="display:none">
-              <label>تاريخ الصلاحية</label>
+              <label for="fMovExpiry">تاريخ الصلاحية</label>
               <input type="date" id="fMovExpiry" style="direction:ltr">
             </div>
             <div class="fg" id="expirySelectWrap" style="display:none">
-              <label>تاريخ الصلاحية</label>
+              <label for="fMovExpirySelect">تاريخ الصلاحية</label>
               <select id="fMovExpirySelect">
                 <option value="">— اختر تاريخ الصلاحية —</option>
               </select>
             </div>
             <div class="fg span-all">
-              <label>ملاحظات</label>
+              <label for="fMovNotes">ملاحظات</label>
               <textarea id="fMovNotes" rows="2" placeholder="أي ملاحظات إضافية..."></textarea>
             </div>
           </div>
@@ -1048,28 +1051,28 @@ html.night .stat-card{border-color:#2B4466}
           <div id="bulkOrderForm" style="display:none">
             <div class="form-grid">
               <div class="fg">
-                <label>رقم إذن الصرف *</label>
+                <label for="boDoc">رقم إذن الصرف *</label>
                 <input type="text" id="boDoc" placeholder="مثال: ص-2025-001">
               </div>
               <div class="fg" id="boPartyWrap">
-                <label>الدور / الجهة *</label>
+                <label for="boParty">الدور / الجهة *</label>
                 <input type="text" id="boParty" placeholder="مثال: العناية المركزة — دور 3" style="display:none">
               </div>
               <div class="fg">
-                <label>المسؤول *</label>
+                <label for="boStaff">المسؤول *</label>
                 <select id="boStaff"><option value="">— اختر الموظف —</option></select>
               </div>
               <div class="fg">
-                <label>التاريخ *</label>
+                <label for="boDate">التاريخ *</label>
                 <input type="date" id="boDate" style="direction:ltr">
               </div>
               <div class="fg span-all" id="boPartyOtherWrap" style="display:none">
-                <label id="boPartyOtherLabel">تفاصيل</label>
+                <label id="boPartyOtherLabel" for="boPartyOther">تفاصيل</label>
                 <input id="boPartyOther" placeholder="مثال: سلفة إلى م. الباطنة التخصصي"
                   oninput="document.getElementById('boParty').value='أخرى — '+this.value">
               </div>
               <div class="fg span-all">
-                <label>ملاحظات</label>
+                <label for="boNotes">ملاحظات</label>
                 <textarea id="boNotes" rows="2" placeholder="أي ملاحظات إضافية..."></textarea>
               </div>
             </div>
@@ -1112,15 +1115,15 @@ html.night .stat-card{border-color:#2B4466}
           <div id="inventoryForm" style="padding:16px 18px;display:none">
             <div class="form-grid" style="margin-bottom:14px">
               <div class="fg">
-                <label>تاريخ الجرد *</label>
+                <label for="jardDate">تاريخ الجرد *</label>
                 <input type="date" id="jardDate" style="direction:ltr">
               </div>
               <div class="fg">
-                <label>القائم بالجرد</label>
+                <label for="jardStaff">القائم بالجرد</label>
                 <select id="jardStaff"><option value="">— اختر —</option></select>
               </div>
               <div class="fg span-all">
-                <label>ملاحظات الجرد</label>
+                <label for="jardNotes">ملاحظات الجرد</label>
                 <textarea id="jardNotes" rows="2" placeholder="ملاحظات عامة على الجرد..."></textarea>
               </div>
             </div>
@@ -1176,7 +1179,7 @@ html.night .stat-card{border-color:#2B4466}
         </div>
         <div class="card-body">
           <div class="search-row">
-            <input class="search-input" id="talafSearch" placeholder="🔍 ابحث باسم الصنف أو المكان..." oninput="renderTalaf()">
+            <input class="search-input" id="talafSearch" placeholder="🔍 ابحث باسم الصنف أو المكان..." oninput="rxDeb('talaf',renderTalaf)">
           </div>
           <div class="tbl-wrap">
             <table>
@@ -1246,12 +1249,12 @@ html.night .stat-card{border-color:#2B4466}
         </div>
         <div class="card-body">
           <div class="form-grid" style="margin-bottom:14px">
-            <div class="fg"><label>من</label><input type="date" id="rFrom" style="direction:ltr"></div>
-            <div class="fg"><label>إلى</label><input type="date" id="rTo" style="direction:ltr"></div>
-            <div class="fg"><label>الصنف</label>
+            <div class="fg"><label for="rFrom">من</label><input type="date" id="rFrom" style="direction:ltr"></div>
+            <div class="fg"><label for="rTo">إلى</label><input type="date" id="rTo" style="direction:ltr"></div>
+            <div class="fg"><label for="rItem">الصنف</label>
               <select id="rItem"><option value="">كل الأصناف</option></select>
             </div>
-            <div class="fg"><label>النوع</label>
+            <div class="fg"><label for="rType">النوع</label>
               <select id="rType"><option value="">الكل</option><option value="صرف">صرف</option><option value="وارد">وارد</option></select>
             </div>
           </div>
@@ -1294,12 +1297,12 @@ html.night .stat-card{border-color:#2B4466}
         <div class="card-header"><div class="card-title">📝 طلب أصناف</div><span class="badge badge-teal" id="rqDate"></span></div>
         <div style="padding:12px 18px;display:grid;gap:10px">
           <div style="display:grid;gap:10px;max-width:420px">
-            <div id="rqDirectBox" style="display:none;border:1.5px dashed #2563EB;border-radius:12px;padding:10px 12px;background:#F3F8FF"><label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:800;cursor:pointer"><input type="checkbox" id="rqDirect" onchange="rqPlaceSync()" style="width:auto;height:auto"> 📤 صرف مباشر على مكان (من غير ما هو يبعت طلب)</label><div id="rqDirectPick" style="display:none;margin-top:8px"><label style="font-size:12.5px;font-weight:700">المكان</label><select id="rqDirectUser" style="width:100%;margin-top:4px"></select><div style="font-size:11.5px;color:#5B6B80;margin-top:6px">بيتسجل كطلب معتمد بالكامل باسم المكان، وبيظهر عنده في «طلباتي». الكميات المسجلة هي الكميات المصروفة. لا يخصم من الرصيد (الخصم من «صرف إذن كامل» زي الموافقات).</div></div></div>
+            <div id="rqDirectBox" style="display:none;border:1.5px dashed #2563EB;border-radius:12px;padding:10px 12px;background:#F3F8FF"><label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:800;cursor:pointer"><input type="checkbox" id="rqDirect" onchange="rqPlaceSync()" style="width:auto;height:auto"> 📤 صرف مباشر على مكان (من غير ما هو يبعت طلب)</label><div id="rqDirectPick" style="display:none;margin-top:8px"><label style="font-size:12.5px;font-weight:700" for="rqDirectUser">المكان</label><select id="rqDirectUser" aria-label="اختيار المكان للصرف المباشر" style="width:100%;margin-top:4px"></select><div style="font-size:11.5px;color:#5B6B80;margin-top:6px">بيتسجل كطلب معتمد بالكامل باسم المكان، وبيظهر عنده في «طلباتي». الكميات المسجلة هي الكميات المصروفة. لا يخصم من الرصيد (الخصم من «صرف إذن كامل» زي الموافقات).</div></div></div>
             <div><label style="font-size:12.5px;font-weight:700">اسم المكان</label><div id="rqPlace" class="rq-fixed" aria-readonly="true" role="textbox">—</div><div id="rqPlaceWarn">لم يُضبط اسم المكان لحسابك. اطلب من المدير ضبطه من صفحة المستخدمين قبل إرسال الطلبات.</div></div>
             <div><label style="font-size:12.5px;font-weight:700">اسم الصيدلي (المستلم) <span class="rq-star">*</span></label><input id="rqName" class="search-input" placeholder="اكتب اسم الصيدلي الذي سيقوم بالاستلام" autocomplete="off" style="width:100%;display:block;margin-top:4px"></div>
           </div>
-          <div style="position:relative;max-width:520px"><label style="font-size:12.5px;font-weight:700">إضافة صنف</label>
-            <input id="rqSearch" class="search-input" placeholder="🔍 ابحث عن صنف من المخزن..." oninput="rqPick()" onfocus="rqPick()" autocomplete="off" style="width:100%;display:block;margin-top:4px">
+          <div style="position:relative;max-width:520px"><label style="font-size:12.5px;font-weight:700" for="rqSearch">إضافة صنف</label>
+            <input id="rqSearch" class="search-input" placeholder="🔍 ابحث عن صنف من المخزن..." oninput="rxDeb('rq',rqPick)" onfocus="rqPick()" autocomplete="off" style="width:100%;display:block;margin-top:4px">
             <div id="rqDrop" style="display:none;position:absolute;z-index:30;top:100%;inset-inline:0;background:var(--card,#fff);border:1px solid #D5DEEA;border-radius:10px;max-height:260px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.12)"></div></div>
         </div>
         <div class="card-body no-pad"><div class="tbl-wrap"><table style="min-width:0">
@@ -1322,9 +1325,9 @@ html.night .stat-card{border-color:#2B4466}
       <div class="card">
         <div class="card-header"><div class="card-title">🧾 سجل التدقيق</div><span class="badge badge-teal" id="auCount"></span></div>
         <div style="padding:10px 18px;display:flex;gap:8px;flex-wrap:wrap">
-          <input class="search-input" id="auSearch" placeholder="🔍 بحث في السجل..." oninput="rxRenderAudit()" style="flex:1;min-width:180px">
-          <select id="auUser" onchange="rxRenderAudit()" style="min-width:140px"><option value="">كل المستخدمين</option></select>
-          <select id="auType" onchange="rxRenderAudit()" style="min-width:140px"><option value="">كل الأنواع</option></select>
+          <input class="search-input" id="auSearch" placeholder="🔍 بحث في السجل..." oninput="rxDeb('au',rxRenderAudit)" style="flex:1;min-width:180px">
+          <select id="auUser" aria-label="تصفية حسب المستخدم" onchange="rxRenderAudit()" style="min-width:140px"><option value="">كل المستخدمين</option></select>
+          <select id="auType" aria-label="تصفية حسب نوع العملية" onchange="rxRenderAudit()" style="min-width:140px"><option value="">كل الأنواع</option></select>
         </div>
         <div class="card-body no-pad"><div class="tbl-wrap"><table>
           <thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>التفاصيل</th></tr></thead>
@@ -1352,14 +1355,14 @@ html.night .stat-card{border-color:#2B4466}
   <div class="st-grid">
     <div class="card st-card"><div class="st-head"><span class="st-ic ">🏥</span><div><div class="st-t">بيانات المستشفى والقسم</div><div class="st-s">تظهر في الطباعة والتقارير</div></div></div>
       <div class="card-body"><div class="form-grid">
-        <div class="fg"><label>اسم المستشفى</label><input id="sHosp" value="مستشفى الطوارئ الجامعي - جامعة المنصورة"></div>
-        <div class="fg"><label>القسم</label><input id="sDept" value="قسم الصيدلية — مخزن المحاليل"></div>
+        <div class="fg"><label for="sHosp">اسم المستشفى</label><input id="sHosp" value="مستشفى الطوارئ الجامعي - جامعة المنصورة"></div>
+        <div class="fg"><label for="sDept">القسم</label><input id="sDept" value="قسم الصيدلية — مخزن المحاليل"></div>
       </div><div class="st-actions"><button class="btn btn-teal" onclick="saveSettings()">💾 حفظ</button></div></div></div>
 
     <div class="card st-card"><div class="st-head"><span class="st-ic ">📦</span><div><div class="st-t">إعدادات المخزن</div><div class="st-s">القيم الافتراضية للأصناف</div></div></div>
       <div class="card-body"><div class="form-grid">
-        <div class="fg"><label>الحد الأدنى الافتراضي (للأصناف الجديدة)</label><input id="sMin" type="number" value="50"></div>
-        <div class="fg"><label>بداية السنة المالية (الشهر)</label><select id="sFyStart"><option value="1">يناير</option><option value="2">فبراير</option><option value="3">مارس</option><option value="4">أبريل</option><option value="5">مايو</option><option value="6">يونيو</option><option value="7">يوليو</option><option value="8">أغسطس</option><option value="9">سبتمبر</option><option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option></select></div>
+        <div class="fg"><label for="sMin">الحد الأدنى الافتراضي (للأصناف الجديدة)</label><input id="sMin" type="number" value="50"></div>
+        <div class="fg"><label for="sFyStart">بداية السنة المالية (الشهر)</label><select id="sFyStart"><option value="1">يناير</option><option value="2">فبراير</option><option value="3">مارس</option><option value="4">أبريل</option><option value="5">مايو</option><option value="6">يونيو</option><option value="7">يوليو</option><option value="8">أغسطس</option><option value="9">سبتمبر</option><option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option></select></div>
       </div><div class="st-actions"><button class="btn btn-teal" onclick="saveSettings()">💾 حفظ</button></div></div></div>
 
     <div class="card st-card"><div class="st-head"><span class="st-ic ">🔄</span><div><div class="st-t">المزامنة</div><div class="st-s">حالة الاتصال بقاعدة البيانات</div></div></div>
@@ -1431,7 +1434,7 @@ function syncFromSupabase() {
     <div class="card st-card st-wide"><div class="st-head"><span class="st-ic ">📂</span><div><div class="st-t">الاستيراد</div><div class="st-s">استعادة من نسخة احتياطية</div></div></div>
       <div class="card-body"><p class="st-p">اختر ملف .json من نسخة احتياطية سابقة.</p>
         <div class="st-actions"><button class="btn btn-amber" onclick="document.getElementById('importFile').click()">📂 استيراد نسخة احتياطية</button>
-        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)"></div></div></div>
+        <input type="file" id="importFile" aria-label="ملف النسخة الاحتياطية" accept=".json" style="display:none" onchange="importBackup(event)"></div></div></div>
   </div>
 
   <div class="st-danger-sep"><span>⚠️ منطقة الإجراءات الحساسة</span><small>الإجراءات التالية لا يمكن التراجع عنها. فعّل خانة التأكيد قبل كل إجراء.</small></div>
@@ -1498,7 +1501,7 @@ function syncFromSupabase() {
       <div class="modal" style="max-width:760px">
         <div class="modal-head">
           <h3 id="orderDetailTitle">تفاصيل الطلبية</h3>
-          <button class="close-btn" onclick="closeModal('orderDetailModal')">✕</button>
+          <button class="close-btn" aria-label="إغلاق" onclick="closeModal('orderDetailModal')">✕</button>
         </div>
         <div class="modal-body">
           <!-- تبويبات -->
@@ -1519,7 +1522,7 @@ function syncFromSupabase() {
       <div class="modal" style="max-width:480px">
         <div class="modal-head">
           <h3>⚡ بيانات الاستعجال</h3>
-          <button class="close-btn" onclick="closeModal('urgentDataModal')">✕</button>
+          <button class="close-btn" aria-label="إغلاق" onclick="closeModal('urgentDataModal')">✕</button>
         </div>
         <div class="modal-body">
           <input type="hidden" id="udOrdId">
@@ -1546,11 +1549,11 @@ function syncFromSupabase() {
           <!-- باقي البيانات -->
           <div class="form-grid">
             <div class="fg">
-              <label>اسم الشركة الموردة</label>
+              <label for="udSupplier">اسم الشركة الموردة</label>
               <input id="udSupplier" placeholder="اسم الشركة">
             </div>
             <div class="fg">
-              <label>تاريخ أمر التوريد</label>
+              <label for="udSupplyDate">تاريخ أمر التوريد</label>
               <input type="date" id="udSupplyDate" style="direction:ltr">
             </div>
           </div>
@@ -1567,7 +1570,7 @@ function syncFromSupabase() {
       <div class="modal" style="max-width:800px">
         <div class="modal-head">
           <h3>⚡ استعجال إلكتروني — هيئة الشراء الموحد</h3>
-          <button class="close-btn" onclick="closeModal('urgentPrintModal')">✕</button>
+          <button class="close-btn" aria-label="إغلاق" onclick="closeModal('urgentPrintModal')">✕</button>
         </div>
         <div class="modal-body" id="urgentPrintContent"></div>
         <div class="modal-foot">
@@ -1588,14 +1591,14 @@ function syncFromSupabase() {
         <div class="card-body">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
             <div>
-              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">اختر الجهة</label>
+              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px" for="analyticsParty">اختر الجهة</label>
               <select id="analyticsParty" onchange="renderAnalytics()"
                 style="padding:8px 12px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:Cairo,sans-serif;min-width:180px">
                 <option value="">— اختر جهة —</option>
               </select>
             </div>
             <div>
-              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">الفترة</label>
+              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px" for="analyticsPeriod">الفترة</label>
               <select id="analyticsPeriod" onchange="renderAnalytics()"
                 style="padding:8px 12px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:Cairo,sans-serif">
                 <option value="all">كل الوقت</option>
@@ -1606,7 +1609,7 @@ function syncFromSupabase() {
               </select>
             </div>
             <div>
-              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">النوع</label>
+              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px" for="analyticsType">النوع</label>
               <select id="analyticsType" onchange="renderAnalytics()"
                 style="padding:8px 12px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:Cairo,sans-serif">
                 <option value="صرف">صادر</option>
@@ -1631,14 +1634,14 @@ function syncFromSupabase() {
         <div class="card-body">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
             <div>
-              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">اختر الصنف</label>
+              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px" for="ianItem">اختر الصنف</label>
               <select id="ianItem" onchange="renderItemAnalytics()"
                 style="padding:8px 12px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:Cairo,sans-serif;min-width:180px">
                 <option value="">— اختر صنف —</option>
               </select>
             </div>
             <div>
-              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">الفترة</label>
+              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px" for="ianPeriod">الفترة</label>
               <select id="ianPeriod" onchange="renderItemAnalytics()"
                 style="padding:8px 12px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:Cairo,sans-serif">
                 <option value="all">كل الوقت</option>
@@ -1649,7 +1652,7 @@ function syncFromSupabase() {
               </select>
             </div>
             <div>
-              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">النوع</label>
+              <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px" for="ianType">النوع</label>
               <select id="ianType" onchange="renderItemAnalytics()"
                 style="padding:8px 12px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:Cairo,sans-serif">
                 <option value="صرف">صادر</option>
@@ -1672,7 +1675,7 @@ function syncFromSupabase() {
 <!-- Add Item -->
 <div class="overlay" id="qModal">
   <div class="modal" style="max-width:720px">
-    <div class="modal-head"><h3>📡 طابور الإرسال (غير متصل)</h3><button class="close-btn" onclick="closeModal('qModal')">✕</button></div>
+    <div class="modal-head"><h3>📡 طابور الإرسال (غير متصل)</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('qModal')">✕</button></div>
     <div class="modal-body" id="qBody" style="padding:0;max-height:65vh;overflow:auto"></div>
     <div class="modal-foot"><button class="btn btn-teal" onclick="rxReplayQueue(true)">إرسال الآن</button><button class="btn btn-ghost" onclick="closeModal('qModal')">إغلاق</button></div>
   </div>
@@ -1680,13 +1683,13 @@ function syncFromSupabase() {
 
 <div class="overlay" id="userModal">
   <div class="modal" style="max-width:620px">
-    <div class="modal-head"><h3 id="uTitle">مستخدم جديد</h3><button class="close-btn" onclick="closeModal('userModal')">✕</button></div>
+    <div class="modal-head"><h3 id="uTitle">مستخدم جديد</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('userModal')">✕</button></div>
     <div class="modal-body" style="max-height:70vh;overflow:auto">
       <div class="form-grid">
-        <div class="fg"><label>الاسم</label><input id="uName" autocomplete="off"></div>
-        <div class="fg"><label id="uPassLbl">كلمة السر</label><input id="uPass" type="password" autocomplete="new-password" placeholder="8 حروف على الأقل" aria-label="كلمة السر"><button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="var i=document.getElementById('uPass');i.type=i.type==='password'?'text':'password'">👁 إظهار / إخفاء</button></div>
-        <div class="fg" style="grid-column:1/-1"><label>اسم المكان</label><input id="uPlace" autocomplete="off" placeholder="مثال: صيدلية العمليات"><div style="font-size:11.5px;color:var(--text2);margin-top:4px">يظهر في صفحة «طلب أصناف» كحقل ثابت لا يعدّله المستخدم. لو الحساب مش هيطلب أصناف اتركه فاضي.</div></div>
-        <div class="fg" style="grid-column:1/-1"><label>نوع المستخدم (تقييد البيانات)</label><select id="uType"><option value="">بدون تقييد</option><option value="pharm">🏥 صيدلية</option><option value="ward">🛏 دور (Ward)</option></select><div style="font-size:11.5px;color:var(--text2);margin-top:4px">لو اخترت صيدلية أو دور: المستخدم يشوف بس الأصناف المصنَّفة «أصناف صيدليات» (أو «أصناف أدوار»)، وبس الحركات اللي «الجهة» فيها = اسم مكانه، على أصنافه. مش هيشوف حركات أي مستخدم تاني. صلاحياته بتبقى عرض + طلب أصناف فقط والباقي بيتقفل. لازم اسم مكان. التقييد في الصفحة، مش حماية على قاعدة البيانات.</div></div>
+        <div class="fg"><label for="uName">الاسم</label><input id="uName" autocomplete="off"></div>
+        <div class="fg"><label id="uPassLbl" for="uPass">كلمة السر</label><input id="uPass" type="password" autocomplete="new-password" placeholder="8 حروف على الأقل" aria-label="كلمة السر"><button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="var i=document.getElementById('uPass');i.type=i.type==='password'?'text':'password'">👁 إظهار / إخفاء</button></div>
+        <div class="fg" style="grid-column:1/-1"><label for="uPlace">اسم المكان</label><input id="uPlace" autocomplete="off" placeholder="مثال: صيدلية العمليات"><div style="font-size:11.5px;color:var(--text2);margin-top:4px">يظهر في صفحة «طلب أصناف» كحقل ثابت لا يعدّله المستخدم. لو الحساب مش هيطلب أصناف اتركه فاضي.</div></div>
+        <div class="fg" style="grid-column:1/-1"><label for="uType">نوع المستخدم (تقييد البيانات)</label><select id="uType"><option value="">بدون تقييد</option><option value="pharm">🏥 صيدلية</option><option value="ward">🛏 دور (Ward)</option></select><div style="font-size:11.5px;color:var(--text2);margin-top:4px">لو اخترت صيدلية أو دور: المستخدم يشوف بس الأصناف المصنَّفة «أصناف صيدليات» (أو «أصناف أدوار»)، وبس الحركات اللي «الجهة» فيها = اسم مكانه، على أصنافه. مش هيشوف حركات أي مستخدم تاني. صلاحياته بتبقى عرض + طلب أصناف فقط والباقي بيتقفل. لازم اسم مكان. التقييد في الصفحة، مش حماية على قاعدة البيانات.</div></div>
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="uDisabled" style="width:auto;height:auto"> الحساب معطّل</label>
       <div style="font-weight:800;margin:10px 0 6px">الصلاحيات</div>
@@ -1700,7 +1703,7 @@ function syncFromSupabase() {
 
 <div class="overlay" id="dxDetailModal">
   <div class="modal" style="max-width:760px">
-    <div class="modal-head"><h3 id="dxdTitle">تفاصيل</h3><span id="dxdCount" class="badge badge-teal" style="margin-inline-start:10px"></span><button class="close-btn" onclick="closeModal('dxDetailModal')">✕</button></div>
+    <div class="modal-head"><h3 id="dxdTitle">تفاصيل</h3><span id="dxdCount" class="badge badge-teal" style="margin-inline-start:10px"></span><button class="close-btn" aria-label="إغلاق" onclick="closeModal('dxDetailModal')">✕</button></div>
     <div class="modal-body" id="dxdBody" style="padding:0"></div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('dxDetailModal')">إغلاق</button></div>
   </div>
@@ -1708,18 +1711,18 @@ function syncFromSupabase() {
 
 <div class="overlay" id="addItemModal">
   <div class="modal">
-    <div class="modal-head"><h3>💉 صنف جديد</h3><button class="close-btn" onclick="closeModal('addItemModal')">✕</button></div>
+    <div class="modal-head"><h3>💉 صنف جديد</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('addItemModal')">✕</button></div>
     <div class="modal-body">
       <div class="form-grid">
-        <div class="fg"><label>اسم الصنف *</label><input id="niName" placeholder="مثال: جلوكوز 5%"></div>
-        <div class="fg"><label>رقم الصفحة *</label><input id="niPage" type="number" placeholder="1"></div>
-        <div class="fg"><label>الرصيد الابتدائي</label><input id="niStock" type="number" value="0" min="0"></div>
-        <div class="fg"><label>الحد الأدنى للتنبيه</label><input id="niMin" type="number" value="50"></div>
-        <div class="fg"><label>الوحدة</label>
+        <div class="fg"><label for="niName">اسم الصنف *</label><input id="niName" placeholder="مثال: جلوكوز 5%"></div>
+        <div class="fg"><label for="niPage">رقم الصفحة *</label><input id="niPage" type="number" placeholder="1"></div>
+        <div class="fg"><label for="niStock">الرصيد الابتدائي</label><input id="niStock" type="number" value="0" min="0"></div>
+        <div class="fg"><label for="niMin">الحد الأدنى للتنبيه</label><input id="niMin" type="number" value="50"></div>
+        <div class="fg"><label for="niUnit">الوحدة</label>
           <select id="niUnit"><option>زجاجة</option><option>كيس</option><option>علبة</option><option>أمبول</option><option>لتر</option><option>ملي</option><option>وحدة</option></select>
         </div>
-          <div class="fg"><label>التصنيف</label><select id="niGroup"><option value="">تلقائي (حسب الاسم)</option><option value="pharm">أصناف صيدليات</option><option value="ward">أصناف أدوار</option></select></div>
-        <div class="fg"><label>ملاحظات</label><input id="niNotes" placeholder="اختياري"></div>
+          <div class="fg"><label for="niGroup">التصنيف</label><select id="niGroup"><option value="">تلقائي (حسب الاسم)</option><option value="pharm">أصناف صيدليات</option><option value="ward">أصناف أدوار</option></select></div>
+        <div class="fg"><label for="niNotes">ملاحظات</label><input id="niNotes" placeholder="اختياري"></div>
       </div>
     </div>
     <div class="modal-foot">
@@ -1732,14 +1735,14 @@ function syncFromSupabase() {
 <!-- Add Talaf Record -->
 <div class="overlay" id="addTalafModal">
   <div class="modal" style="max-width:640px">
-    <div class="modal-head"><h3>♻️ تسجيل تالف جديد</h3><button class="close-btn" onclick="closeModal('addTalafModal')">✕</button></div>
+    <div class="modal-head"><h3>♻️ تسجيل تالف جديد</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('addTalafModal')">✕</button></div>
     <div class="modal-body">
       <div class="form-grid">
         <div class="fg">
-          <label>المكان (مصدر التالف) *</label>
+          <label for="tfSource">المكان (مصدر التالف) *</label>
           <select id="tfSource"><option value="">— اختر المكان —</option></select>
         </div>
-        <div class="fg"><label>ملاحظات على التسجيل</label><input id="tfNotes" placeholder="اختياري"></div>
+        <div class="fg"><label for="tfNotes">ملاحظات على التسجيل</label><input id="tfNotes" placeholder="اختياري"></div>
       </div>
       <div style="margin-top:14px;font-weight:700;font-size:13px">الأصناف</div>
       <div style="font-size:11px;color:var(--text2);margin-bottom:8px">أضف أكتر من صنف، وممكن تكرر نفس الصنف بتاريخ صلاحية مختلف</div>
@@ -1756,7 +1759,7 @@ function syncFromSupabase() {
 <!-- Stock Audit -->
 <div class="overlay" id="stockAuditModal">
   <div class="modal" style="max-width:760px">
-    <div class="modal-head"><h3>🧮 تدقيق الأرصدة</h3><button class="close-btn" onclick="closeModal('stockAuditModal')">✕</button></div>
+    <div class="modal-head"><h3>🧮 تدقيق الأرصدة</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('stockAuditModal')">✕</button></div>
     <div class="modal-body">
       <div style="font-size:12px;color:var(--text2);margin-bottom:10px">بيقارن رصيد النظام بالرصيد المتوقع = (رصيد آخر مزامنة مع الدفتر) + (الحركات اللي اتسجلت بعدها). أي فرق معناه إن في حركة اتعدلت/اتحذفت بعد المزامنة أو الرصيد اتغيّر يدوياً.</div>
       <div id="auditSummary" style="margin-bottom:10px;font-weight:700"></div>
@@ -1778,13 +1781,13 @@ function syncFromSupabase() {
 <!-- Replace Talaf -->
 <div class="overlay" id="replaceTalafModal">
   <div class="modal">
-    <div class="modal-head"><h3>✅ تسجيل تبديل من الشركة</h3><button class="close-btn" onclick="closeModal('replaceTalafModal')">✕</button></div>
+    <div class="modal-head"><h3>✅ تسجيل تبديل من الشركة</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('replaceTalafModal')">✕</button></div>
     <div class="modal-body">
       <input type="hidden" id="rpId">
       <div id="rpInfo" style="font-size:13px;margin-bottom:12px;color:var(--text2)"></div>
       <div class="form-grid">
-        <div class="fg"><label>الكمية التي تم تبديلها *</label><input id="rpQty" type="number" min="1" placeholder="0"></div>
-        <div class="fg"><label>تاريخ التبديل *</label><input id="rpDate" type="date" style="direction:ltr"></div>
+        <div class="fg"><label for="rpQty">الكمية التي تم تبديلها *</label><input id="rpQty" type="number" min="1" placeholder="0"></div>
+        <div class="fg"><label for="rpDate">تاريخ التبديل *</label><input id="rpDate" type="date" style="direction:ltr"></div>
       </div>
       <div style="font-size:11px;color:var(--text3);margin-top:8px">لو أقل من الكمية الكلية، الباقي يفضل في قائمة التوالف.</div>
     </div>
@@ -1798,15 +1801,15 @@ function syncFromSupabase() {
 <!-- Edit Talaf -->
 <div class="overlay" id="editTalafModal">
   <div class="modal">
-    <div class="modal-head"><h3>✏️ تعديل سجل التالف</h3><button class="close-btn" onclick="closeModal('editTalafModal')">✕</button></div>
+    <div class="modal-head"><h3>✏️ تعديل سجل التالف</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('editTalafModal')">✕</button></div>
     <div class="modal-body">
       <input type="hidden" id="etId">
       <div class="form-grid">
-        <div class="fg"><label>الصنف *</label><select id="etName"></select></div>
-        <div class="fg"><label>المكان (مصدر التالف) *</label><select id="etSource"></select></div>
-        <div class="fg"><label>الكمية *</label><input id="etQty" type="number" min="1"></div>
-        <div class="fg"><label>تاريخ صلاحية الصنف *</label><input id="etExpiry" type="date" style="direction:ltr"></div>
-        <div class="fg span-all"><label>ملاحظات</label><input id="etNotes" placeholder="اختياري"></div>
+        <div class="fg"><label for="etName">الصنف *</label><select id="etName"></select></div>
+        <div class="fg"><label for="etSource">المكان (مصدر التالف) *</label><select id="etSource"></select></div>
+        <div class="fg"><label for="etQty">الكمية *</label><input id="etQty" type="number" min="1"></div>
+        <div class="fg"><label for="etExpiry">تاريخ صلاحية الصنف *</label><input id="etExpiry" type="date" style="direction:ltr"></div>
+        <div class="fg span-all"><label for="etNotes">ملاحظات</label><input id="etNotes" placeholder="اختياري"></div>
       </div>
     </div>
     <div class="modal-foot">
@@ -1819,21 +1822,21 @@ function syncFromSupabase() {
 <!-- Edit Item -->
 <div class="overlay" id="editItemModal">
   <div class="modal">
-    <div class="modal-head"><h3>✏️ تعديل الصنف</h3><button class="close-btn" onclick="closeModal('editItemModal')">✕</button></div>
+    <div class="modal-head"><h3>✏️ تعديل الصنف</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('editItemModal')">✕</button></div>
     <div class="modal-body">
       <input type="hidden" id="eiId">
       <div class="form-grid">
-        <div class="fg"><label>اسم الصنف</label><input id="eiName"></div>
-        <div class="fg"><label>رقم الصفحة</label><input id="eiPage" type="number"></div>
-        <div class="fg"><label>الرصيد</label><input id="eiStock" type="number" min="0"></div>
-        <div class="fg"><label>الحد الأدنى</label><input id="eiMin" type="number"></div>
-        <div class="fg"><label>الوحدة</label>
+        <div class="fg"><label for="eiName">اسم الصنف</label><input id="eiName"></div>
+        <div class="fg"><label for="eiPage">رقم الصفحة</label><input id="eiPage" type="number"></div>
+        <div class="fg"><label for="eiStock">الرصيد</label><input id="eiStock" type="number" min="0"></div>
+        <div class="fg"><label for="eiMin">الحد الأدنى</label><input id="eiMin" type="number"></div>
+        <div class="fg"><label for="eiUnit">الوحدة</label>
           <select id="eiUnit"><option>زجاجة</option><option>كيس</option><option>علبة</option><option>أمبول</option><option>لتر</option><option>ملي</option><option>وحدة</option></select>
         </div>
-          <div class="fg"><label>التصنيف</label><select id="eiGroup"><option value="">تلقائي (حسب الاسم)</option><option value="pharm">أصناف صيدليات</option><option value="ward">أصناف أدوار</option></select></div>
-        <div class="fg"><label>ملاحظات</label><input id="eiNotes"></div>
+          <div class="fg"><label for="eiGroup">التصنيف</label><select id="eiGroup"><option value="">تلقائي (حسب الاسم)</option><option value="pharm">أصناف صيدليات</option><option value="ward">أصناف أدوار</option></select></div>
+        <div class="fg"><label for="eiNotes">ملاحظات</label><input id="eiNotes"></div>
         <div class="fg span-all">
-          <label>الاسم التجاري (للطلبيات فقط — بالإنجليزي)</label>
+          <label for="eiTradeName">الاسم التجاري (للطلبيات فقط — بالإنجليزي)</label>
           <input id="eiTradeName" placeholder="e.g. Sodium Chloride 0.9% 500ml - CompanyName">
           <div style="font-size:11px;color:var(--text2);margin-top:4px">يُستخدم فقط في طباعة الطلبيات وطلبات الاستعجال، لا يؤثر على الموقع</div>
         </div>
@@ -1861,7 +1864,7 @@ function syncFromSupabase() {
 <!-- Item Movements -->
 <div class="overlay" id="itemMovModal">
   <div class="modal wide">
-    <div class="modal-head"><h3 id="imTitle">حركات الصنف</h3><button class="close-btn" onclick="closeModal('itemMovModal')">✕</button></div>
+    <div class="modal-head"><h3 id="imTitle">حركات الصنف</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('itemMovModal')">✕</button></div>
     <div class="modal-body" style="padding:0">
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-bottom:1px solid var(--border)">
         <div style="padding:14px;text-align:center;border-left:1px solid var(--border)">
@@ -1893,12 +1896,12 @@ function syncFromSupabase() {
 <!-- Staff -->
 <div class="overlay" id="staffModal">
   <div class="modal">
-    <div class="modal-head"><h3>👤 موظف جديد</h3><button class="close-btn" onclick="closeModal('staffModal')">✕</button></div>
+    <div class="modal-head"><h3>👤 موظف جديد</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('staffModal')">✕</button></div>
     <div class="modal-body">
       <div class="form-grid">
-        <div class="fg"><label>الاسم *</label><input id="nsName" placeholder="الاسم بالكامل"></div>
-        <div class="fg"><label>الوظيفة</label><input id="nsRole" value="صيدلاني"></div>
-        <div class="fg"><label>الهاتف</label><input id="nsPhone" placeholder="01xxxxxxxxx"></div>
+        <div class="fg"><label for="nsName">الاسم *</label><input id="nsName" placeholder="الاسم بالكامل"></div>
+        <div class="fg"><label for="nsRole">الوظيفة</label><input id="nsRole" value="صيدلاني"></div>
+        <div class="fg"><label for="nsPhone">الهاتف</label><input id="nsPhone" placeholder="01xxxxxxxxx"></div>
       </div>
     </div>
     <div class="modal-foot">
@@ -1911,7 +1914,7 @@ function syncFromSupabase() {
 <!-- Inventory Detail Modal -->
 <div class="overlay" id="jardDetailModal">
   <div class="modal wide">
-    <div class="modal-head"><h3 id="jdTitle">تفاصيل جلسة الجرد</h3><button class="close-btn" onclick="closeModal('jardDetailModal')">✕</button></div>
+    <div class="modal-head"><h3 id="jdTitle">تفاصيل جلسة الجرد</h3><button class="close-btn" aria-label="إغلاق" onclick="closeModal('jardDetailModal')">✕</button></div>
     <div class="modal-body" id="jdBody"></div>
     <div class="modal-foot">
       <button class="btn btn-red" id="jardDetailDelBtn" onclick="">🗑 حذف هذا الجرد</button>
@@ -1928,44 +1931,44 @@ function syncFromSupabase() {
   <div class="modal">
     <div class="modal-head">
       <h3>✏️ تعديل / حذف الحركة</h3>
-      <button class="close-btn" onclick="closeModal('editMovModal')">✕</button>
+      <button class="close-btn" aria-label="إغلاق" onclick="closeModal('editMovModal')">✕</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="emId">
       <div class="form-grid">
         <div class="fg">
-          <label>نوع الحركة</label>
+          <label for="emType">نوع الحركة</label>
           <select id="emType" onchange="onEmTypeChange()">
             <option value="صرف">📤 صرف</option>
             <option value="وارد">📥 وارد</option>
           </select>
         </div>
         <div class="fg">
-          <label>الصنف</label>
+          <label for="emItem">الصنف</label>
           <select id="emItem"></select>
         </div>
         <div class="fg">
-          <label>الكمية *</label>
+          <label for="emQty">الكمية *</label>
           <input type="number" id="emQty" min="1">
         </div>
         <div class="fg">
-          <label id="emDocLabel">رقم الإذن/الفاتورة *</label>
+          <label id="emDocLabel" for="emDoc">رقم الإذن/الفاتورة *</label>
           <input type="text" id="emDoc">
         </div>
         <div class="fg">
-          <label id="emPartyLabel">الجهة *</label>
+          <label id="emPartyLabel" for="emParty">الجهة *</label>
           <input type="text" id="emParty">
         </div>
         <div class="fg">
-          <label>المسؤول</label>
+          <label for="emStaff">المسؤول</label>
           <select id="emStaff"></select>
         </div>
         <div class="fg">
-          <label>التاريخ *</label>
+          <label for="emDate">التاريخ *</label>
           <input type="date" id="emDate" style="direction:ltr">
         </div>
         <div class="fg span-all">
-          <label>ملاحظات</label>
+          <label for="emNotes">ملاحظات</label>
           <textarea id="emNotes" rows="2"></textarea>
         </div>
       </div>
@@ -2059,15 +2062,6 @@ async function sbDelete(table,id){
     });
     return r.ok;
   }catch(e){ console.error('sbDelete network error',table,e); return false; }
-}
-
-async function sbSaveItems(){
-  await sbUpsert('items',items.map(i=>({
-    id:i.id,name:i.name,page:i.page,
-    stock:i.stock,unit:i.unit||'زجاجة',
-    min_stock:i.minStock||(settings&&settings.minStock)||50,notes:i.notes||'',
-    trade_name:i.tradeName||''
-  })));
 }
 
 async function sbSaveMovement(mov){
@@ -2308,18 +2302,6 @@ async function sbSetSetting(key, value){
   try{
     await sbUpsert('app_settings',[{key:key, value:value}]);
   }catch(e){ localStorage.setItem('sb_'+key, value); }
-}
-
-async function sbGetSetting(key){
-  try{
-    const r = await fetch(
-      SB_URL+'/rest/v1/app_settings?select=value&key=eq.'+encodeURIComponent(key),
-      {headers:sbHeaders()}
-    );
-    if(!r.ok) throw new Error('not ok');
-    const data = await r.json();
-    return data.length ? data[0].value : null;
-  }catch(e){ return localStorage.getItem('sb_'+key); }
 }
 let currentItemId=null, activeJardSession=null;
 
@@ -2714,8 +2696,8 @@ async function undoTalafHistory(id){
 }
 
 // ── تصدير ──
-function exportTalafXLS(){
-  if(typeof XLSX==='undefined'){ alert('مكتبة Excel غير محمّلة'); return; }
+async function exportTalafXLS(){
+  if(!await rxEnsureXLSX()){ alert('مكتبة Excel مش اتحمّلت. اتأكد من الإنترنت وجرّب تاني.'); return; }
   const cur=[['الصنف','المكان','الكمية','تاريخ الصلاحية','تاريخ التسجيل','أيام الانتظار','ملاحظات']];
   [...talafRecords].sort((a,b)=>(a.expiry||'').localeCompare(b.expiry||'')).forEach(r=>{
     cur.push([r.name,r.source||'',r.qty,r.expiry||'',(r.createdAt||'').split('T')[0],talafAgeDays(r),r.notes||'']);
@@ -3071,6 +3053,46 @@ const DEFAULTS=[
 ];
 
 // ═══════════════════ INIT ═══════════════════
+// ── أدوات مساعدة: debounce + كاش الترتيب + تحميل Excel عند الحاجة ──
+var _rxDebT={};
+function rxDeb(k,fn,ms){ clearTimeout(_rxDebT[k]); _rxDebT[k]=setTimeout(function(){ _rxDebT[k]=null; try{ fn(); }catch(e){ console.error('rxDeb',k,e); } }, ms||200); }
+
+var _rxSortC={items:null,movs:null};
+function rxSortedItems(){
+  var c=_rxSortC.items;
+  if(c&&c.src===items&&c.len===items.length) return c.out;
+  var out=items.slice().sort(function(a,b){ return (a.page||0)-(b.page||0); });
+  _rxSortC.items={src:items,len:items.length,out:out};
+  return out;
+}
+function rxSortedMovs(){
+  var c=_rxSortC.movs;
+  if(c&&c.src===movements&&c.len===movements.length) return c.out;
+  var out=movements.slice().sort(function(a,b){ return (b.serial||0)-(a.serial||0); });
+  _rxSortC.movs={src:movements,len:movements.length,out:out};
+  return out;
+}
+
+var _rxXlsxP=null;
+function rxEnsureXLSX(){
+  if(window.XLSX) return Promise.resolve(true);
+  if(_rxXlsxP) return _rxXlsxP;
+  _rxXlsxP=new Promise(function(res){
+    var s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.async=true;
+    s.onload=function(){ res(!!window.XLSX); };
+    s.onerror=function(){ _rxXlsxP=null; res(false); };
+    document.head.appendChild(s);
+  });
+  return _rxXlsxP;
+}
+// تحميل مسبق هادي لأول لمسة من المستخدم — مش بيوقف تحميل الصفحة
+(function(){
+  var once=function(){ try{ rxEnsureXLSX(); }catch(e){} ['pointerdown','keydown','touchstart'].forEach(function(t){ document.removeEventListener(t,once,true); }); };
+  ['pointerdown','keydown','touchstart'].forEach(function(t){ document.addEventListener(t,once,true); });
+})();
+
 function init(){
   loadCustomParties();
   showLoader('جاري تحميل البيانات...','☁️');
@@ -3208,10 +3230,6 @@ function showSBErrorBanner(err){
   },1000);
 }
 
-function load(){}
-function loadLocal(){}
-function loadLocalSettings(){}
-
 function save(){
   localStorage.setItem('rx_inventory',JSON.stringify(inventorySessions));
   localStorage.setItem('rx_mc',movCounter);
@@ -3225,10 +3243,6 @@ function seedItems(){
     createdAt:new Date().toISOString()
   }));
   save();
-}
-
-function tick(){
-  // مش بتتكلم تاني — الساعة شغّالة بـ startClock
 }
 
 let clockMode = 12; // 12 or 24
@@ -3287,12 +3301,13 @@ function renderAll(){
   fillSelects();
   updateDeficitBadge();
   renderTalaf();
+  try{ rxA11yLabels(); }catch(e){}
 }
 
 function renderItemsTable(data){
   const tbody=document.getElementById('itemsTbody');
   if(!tbody) return;
-  const list=data||[...items].sort((a,b)=>a.page-b.page);
+  const list=data||rxSortedItems();
   if(!list.length){
     tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text2)">لا توجد أصناف</td></tr>';
     return;
@@ -3326,7 +3341,7 @@ function renderItemsTable(data){
 function filterItems(){
   const q=document.getElementById('itemSearch').value.trim().toLowerCase();
   const f=document.getElementById('itemFilter').value;
-  let list=[...items].sort((a,b)=>a.page-b.page);
+  let list=rxSortedItems();
   if(q) list=list.filter(i=>i.name.toLowerCase().includes(q)||String(i.page).includes(q)||(i.tradeName||'').toLowerCase().includes(q));
   if(f==='out') list=list.filter(i=>i.stock<=0);
   else if(f==='low') list=list.filter(i=>i.stock>0&&i.stock<=i.minStock);
@@ -3334,15 +3349,32 @@ function filterItems(){
   renderItemsTable(list);
 }
 
+var RX_MOV_PAGE=100, _movAll=null, _movPage=0;
 function renderMovTable(data){
   const tbody=document.getElementById('movTbody');
   if(!tbody) return;
-  const list=data?[...data]:[...movements].sort((a,b)=>(b.serial||0)-(a.serial||0));
+  _movAll=data?[...data]:rxSortedMovs();
+  _movPage=0;
+  movPaint();
+}
+function movPageGo(n){
+  const pages=Math.max(1,Math.ceil(((_movAll&&_movAll.length)||0)/RX_MOV_PAGE));
+  _movPage=Math.min(Math.max(0,n|0),pages-1);
+  movPaint();
+}
+function movPaint(){
+  const tbody=document.getElementById('movTbody');
+  if(!tbody) return;
+  const list=_movAll||[];
   if(!list.length){
     tbody.innerHTML='<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text2)">لا توجد حركات</td></tr>';
+    movRenderPager(0,0,0);
     return;
   }
-  tbody.innerHTML=list.map(m=>{
+  const pages=Math.max(1,Math.ceil(list.length/RX_MOV_PAGE));
+  if(_movPage>pages-1) _movPage=pages-1;
+  const from=_movPage*RX_MOV_PAGE, slice=list.slice(from,from+RX_MOV_PAGE);
+  tbody.innerHTML=slice.map(m=>{
     const isOut=m.type==='صرف';
     const badgeColor=isOut?'badge-red':'badge-green';
     return`<tr>
@@ -3363,6 +3395,18 @@ function renderMovTable(data){
       </td>
     </tr>`;
   }).join('');
+  movRenderPager(list.length,pages,from);
+}
+function movRenderPager(total,pages,from){
+  const el=document.getElementById('movPager');
+  if(!el) return;
+  if(!total||pages<=1){ el.innerHTML=''; return; }
+  const to=Math.min(from+RX_MOV_PAGE,total);
+  const b=(lbl,pg,dis)=>'<button class="btn btn-ghost btn-sm" '+(dis?'disabled style="opacity:.4;cursor:default"':'onclick="movPageGo('+pg+')"')+'>'+lbl+'</button>';
+  el.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;flex-wrap:wrap">'
+    +'<div style="font-size:12px;color:var(--text2)">عرض '+(from+1).toLocaleString('en-US')+'–'+to.toLocaleString('en-US')+' من '+total.toLocaleString('en-US')+' حركة · صفحة '+(_movPage+1)+'/'+pages+'</div>'
+    +'<div style="display:flex;gap:6px">'+b('⏮ الأول',0,_movPage<=0)+b('◀ السابق',_movPage-1,_movPage<=0)+b('التالي ▶',_movPage+1,_movPage>=pages-1)+b('الأخير ⏭',pages-1,_movPage>=pages-1)+'</div>'
+    +'</div>';
 }
 
 // ═══════════════════ DASHBOARD ═══════════════════
@@ -4813,10 +4857,6 @@ async function connectGS(){
   await syncToSheets();
 }
 
-async function syncAll(){
-  await syncToSheets();
-}
-
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 
 let _lastSyncTime = 0;
@@ -4954,7 +4994,8 @@ function nukeData(){
 }
 
 // ═══════════════════ EXPORT ═══════════════════
-function toXLS(rows,filename){
+async function toXLS(rows,filename){
+  if(!await rxEnsureXLSX()){ alert('مكتبة Excel مش اتحمّلت. اتأكد من الإنترنت وجرّب تاني.'); return; }
   const ws=XLSX.utils.aoa_to_sheet(rows);
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'البيانات');
@@ -5016,10 +5057,11 @@ function exportRepXLS(){
   toXLS(rows,'تقرير_'+suffix+'_'+new Date().toISOString().split('T')[0]);
 }
 
-function exportAllXLS(){
+async function exportAllXLS(){
+  if(!await rxEnsureXLSX()){ alert('مكتبة Excel مش اتحمّلت. اتأكد من الإنترنت وجرّب تاني.'); return; }
   const wb=XLSX.utils.book_new();
   const iRows=[['صفحة','الصنف','الرصيد','الوحدة','الحد الأدنى'],...[...items].sort((a,b)=>a.page-b.page).map(i=>[i.page,i.name,i.stock,i.unit,i.minStock])];
-  const mRows=[['#','النوع','الصنف','الكمية','الإذن','الجهة','المسؤول','التاريخ'],...movements.sort((a,b)=>b.serial-a.serial).map(m=>[m.serial,m.type,m.itemName,m.qty,m.docNo,m.party,m.staffName,m.date])];
+  const mRows=[['#','النوع','الصنف','الكمية','الإذن','الجهة','المسؤول','التاريخ'],...movements.slice().sort((a,b)=>b.serial-a.serial).map(m=>[m.serial,m.type,m.itemName,m.qty,m.docNo,m.party,m.staffName,m.date])];
   const sRows=[['الاسم','الوظيفة','الهاتف','الحركات'],...staff.map(s=>[s.name,s.role,s.phone,movements.filter(m=>m.staffId===s.id).length])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(iRows),'الأصناف');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(mRows),'الحركات');
@@ -5119,11 +5161,157 @@ function gotoPage(p){
   if(p==='talaf')renderTalaf();
   document.getElementById('sidebar').classList.remove('open');
 }
-function openModal(id){document.getElementById(id).classList.add('open')}
-function closeModal(id){document.getElementById(id).classList.remove('open')}
-document.querySelectorAll('.overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open')}));
+// ── وصولية النوافذ (a11y): role=dialog, aria-modal, Esc, حبس التركيز, إرجاع التركيز ──
+var _rxLastFocus=null;
+function rxA11yModal(el,on){
+  if(!el) return;
+  if(on){
+    el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.removeAttribute('aria-hidden');
+    if(!el.getAttribute('aria-label')&&!el.getAttribute('aria-labelledby')){
+      var h=el.querySelector('.modal-head h3,h1,h2,h3,.modal-title');
+      if(h){ if(!h.id) h.id='rxh-'+(el.id||Math.random().toString(36).slice(2)); el.setAttribute('aria-labelledby',h.id); }
+      else el.setAttribute('aria-label','نافذة');
+    }
+    if(_rxLastFocus===null) _rxLastFocus=document.activeElement;
+    setTimeout(function(){
+      try{
+        var f=el.querySelector('input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled])')
+             ||el.querySelector('button:not([disabled]),a[href]');
+        if(f) f.focus();
+      }catch(e){}
+    },60);
+  }else{
+    if(_rxLastFocus&&document.contains(_rxLastFocus)){ try{ _rxLastFocus.focus(); }catch(e){} }
+    _rxLastFocus=null;
+    el.setAttribute('aria-hidden','true');
+  }
+}
+function openModal(id){
+  var el=document.getElementById(id); if(!el) return;
+  rxA11yLabels(el);
+  rxA11yModal(el,true);
+  el.classList.add('open');
+}
+function closeModal(id){
+  var el=document.getElementById(id); if(!el) return;
+  el.classList.remove('open');
+  rxA11yModal(el,false);
+}
+document.querySelectorAll('.overlay').forEach(function(el){
+  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
+  if(!el.classList.contains('open')) el.setAttribute('aria-hidden','true');
+  el.addEventListener('click',function(e){ if(e.target===el){ if(el.id) closeModal(el.id); else el.classList.remove('open'); } });
+});
+// Esc يقفل النافذة المفتوحة الأخيرة
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape'&&e.key!=='Esc') return;
+  var open=Array.prototype.slice.call(document.querySelectorAll('.overlay.open'));
+  if(!open.length) return;
+  var top=open[open.length-1];
+  if(top.id) closeModal(top.id); else top.classList.remove('open');
+});
+// Tab بيلف جوه النافذة المفتوحة
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Tab') return;
+  var open=document.querySelector('.overlay.open'); if(!open) return;
+  var f=open.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])');
+  if(!f.length) return;
+  var first=f[0], last=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+});
+// اسم لكل حقل مالوش label — من الـ placeholder أو الـ title
+function rxA11yLabels(root){
+  root=root||document;
+  root.querySelectorAll('input,select,textarea').forEach(function(el){
+    if(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')) return;
+    if(el.id&&document.querySelector('label[for="'+el.id+'"]')) return;
+    if(el.closest('label')) return;
+    var t=el.getAttribute('placeholder')||el.getAttribute('title')||'';
+    if(t) el.setAttribute('aria-label',t);
+  });
+  root.querySelectorAll('button').forEach(function(b){
+    if(b.getAttribute('aria-label')||(b.textContent||'').trim()) return;
+    var t=b.getAttribute('title')||'';
+    if(t) b.setAttribute('aria-label',t);
+  });
+}
+
+// ── الإبلاغ عن الأخطاء غير المتوقعة: رسالة هادية للمستخدم + سطر في سجل التدقيق ──
+var _rxErrN={};
+function rxReportErr(kind,msg,src,line){
+  try{
+    var key=kind+'|'+String(msg).slice(0,120);
+    _rxErrN[key]=(_rxErrN[key]||0)+1;
+    if(_rxErrN[key]>3) return;
+    try{ console.error('[rx]',kind,msg,src||'',line||''); }catch(e){}
+    if(window.RX_ROLE||window.RX_USER){
+      try{ rxLog('خطأ في الموقع',kind+': '+String(msg).slice(0,200)+(src?(' @ '+String(src).split('/').pop()+':'+line):'')); }catch(e){}
+    }
+    var b=document.getElementById('rxErrToast');
+    if(!b){
+      b=document.createElement('div'); b.id='rxErrToast'; b.setAttribute('role','alert');
+      b.style.cssText='position:fixed;bottom:14px;left:14px;z-index:9999;max-width:340px;background:#7F1D1D;color:#fff;padding:10px 12px;border-radius:10px;font-family:Cairo,sans-serif;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:8px;align-items:flex-start';
+      document.body.appendChild(b);
+    }
+    b.innerHTML='<div style="flex:1"><b>حصل خطأ غير متوقع</b><div style="opacity:.85;margin-top:3px;font-size:11.5px">'+rxEsc(String(msg).slice(0,160))+'</div><div style="opacity:.7;margin-top:2px;font-size:11px">الشغل المحفوظ مش متأثر. لو تكرر، ابعت الرسالة دي للمدير.</div></div><button aria-label="إغلاق" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer" onclick="this.parentNode.remove()">✕</button>';
+    clearTimeout(rxReportErr._t);
+    rxReportErr._t=setTimeout(function(){ var x=document.getElementById('rxErrToast'); if(x) x.remove(); },15000);
+  }catch(e){}
+}
+window.addEventListener('error',function(e){
+  if(e&&e.target&&e.target.tagName==='SCRIPT'){ rxReportErr('ملف خارجي مش محمّل',String(e.target.src||'').slice(0,200)); return; }
+  rxReportErr('خطأ',(e&&e.message)||'unknown',e&&e.filename,e&&e.lineno);
+});
+window.addEventListener('unhandledrejection',function(e){
+  var r=e&&e.reason;
+  rxReportErr('وعد فاشل',(r&&(r.message||r))||'unknown');
+});
 
 // ═══════════════════ START ═══════════════════
+// اختبارات داخلية للدوال الحسابية: افتح نفس الملف وبآخره ?rxtest=1
+function rxRunTests(){
+  var R=[], ok=0, bad=0;
+  function eq(name,got,want){
+    var g=JSON.stringify(got), w=JSON.stringify(want);
+    if(g===w){ ok++; R.push(['✓',name,g]); } else { bad++; R.push(['✗',name,'المتوقع '+w+' — الناتج '+g]); }
+  }
+  var _i=items, _m=movements, _rm=rxReorderMonths, _cb=calcBatchStock;
+  try{
+    items=[{id:'t1',name:'صنف تجربة',page:1,stock:5,minStock:50}];
+    movements=[
+      {id:'m1',itemId:'t1',type:'صرف',qty:60,date:'2026-01-05'},
+      {id:'m2',itemId:'t1',type:'صرف',qty:40,date:'2026-02-05'},
+      {id:'m3',itemId:'t1',type:'وارد',qty:500,date:'2026-02-06'}
+    ];
+    eq('avgMonthly: 100 صرف على شهرين = 50', avgMonthly('t1'), 50);
+    eq('avgMonthly: صنف من غير حركات = 0', avgMonthly('لايوجد'), 0);
+    calcBatchStock=function(){ return {'2026-05-01':10,'2026-03-01':5,'__nodate__':7,'2026-04-01':0}; };
+    eq('computeItemBatches: مرتب بالصلاحية + بيسقط الصفر + بدون تاريخ آخر',
+       computeItemBatches({id:'t1'}).map(function(b){ return (b.expiry||'بدون')+':'+b.qty; }),
+       ['2026-03-01:5','2026-05-01:10','بدون:7']);
+    calcBatchStock=_cb;
+    rxReorderMonths=3;
+    eq('rxReorderList: 50×3=150 − الرصيد 5 = 145',
+       rxReorderList().map(function(x){ return x.sug; }), [145]);
+    items=[{id:'t2',name:'صنف كفاية',page:2,stock:500,minStock:50}];
+    movements=[{id:'m4',itemId:'t2',type:'صرف',qty:30,date:'2026-01-05'}];
+    eq('rxReorderList: الرصيد فوق الهدف = مفيش اقتراح', rxReorderList().length, 0);
+  }catch(e){
+    bad++; R.push(['✗','استثناء أثناء الاختبار',String(e&&e.message||e)]);
+  }finally{ items=_i; movements=_m; rxReorderMonths=_rm; calcBatchStock=_cb; }
+  var o=document.createElement('div');
+  o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true');
+  o.style.cssText='position:fixed;inset:0;z-index:99999;background:#0F2035;color:#fff;padding:22px;overflow:auto;font-family:Cairo,sans-serif;direction:rtl';
+  o.innerHTML='<h2 style="margin:0 0 6px">اختبارات RxStore</h2><div style="opacity:.85;margin-bottom:14px">نجح '+ok+' · فشل '+bad+'</div>'
+    +'<table style="border-collapse:collapse;font-size:13px;min-width:420px;color:#fff;background:transparent">'
+    +R.map(function(r){ return '<tr style="background:transparent"><td style="padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.15);color:#fff">'+r[0]+'</td><td style="padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.15);color:#fff">'+rxEsc(r[1])+'</td><td style="padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.15);opacity:.85;direction:ltr;text-align:left;color:#fff">'+rxEsc(String(r[2]))+'</td></tr>'; }).join('')
+    +'</table><div style="margin-top:14px;opacity:.75;font-size:12px">اقفل الصفحة أو شيل <b>?rxtest=1</b> من الرابط عشان ترجع للنظام.</div>';
+  document.body.appendChild(o);
+  try{ console.log('rxtest: نجح '+ok+' فشل '+bad); }catch(e){}
+  return {ok:ok,bad:bad};
+}
+
 // init() ستُستدعى بعد تسجيل الدخول
 // document.getElementById('fMovDate').value=new Date().toISOString().split('T')[0];
 
@@ -5269,17 +5457,29 @@ async function deleteMov(movId){
 }
 
 
+function rxLastSyncTxt(){
+  try{ var v=localStorage.getItem('rx_last_db_ok'); if(!v) return '';
+    var d=new Date(v); if(isNaN(d)) return '';
+    return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){ return ''; }
+}
 function setSBStatus(state){
   var dot = document.getElementById('sbDot');
   var lbl = document.getElementById('sbLabel');
+  var wh  = document.getElementById('sbWhen');
   if(!dot||!lbl) return;
   dot.className = 'sb-dot ' + state;
   if(state==='online'){
+    try{ localStorage.setItem('rx_last_db_ok',new Date().toISOString()); }catch(e){}
     lbl.textContent = 'Supabase متصل ✓';
     lbl.style.color = '#fff';
+    if(wh) wh.textContent = rxLastSyncTxt();
+    var box=document.getElementById('sbStatus');
+    if(box) box.title = 'آخر تحديث ناجح للبيانات: '+(function(){ try{ return new Date(localStorage.getItem('rx_last_db_ok')).toLocaleString('ar-EG'); }catch(e){ return '—'; } })();
   } else if(state==='error'){
     lbl.textContent = 'Supabase غير متصل ✗';
     lbl.style.color = 'rgba(255,255,255,0.7)';
+    if(wh) wh.textContent = rxLastSyncTxt();
   } else {
     lbl.textContent = 'جاري الاتصال...';
     lbl.style.color = 'rgba(255,255,255,0.7)';
@@ -5294,7 +5494,11 @@ function sortMovTable(col){
   else{ movSortCol=col; movSortDir=(col==='date'||col==='serial')?'desc':'asc'; }
   document.querySelectorAll('#page-movements .sortable').forEach(th=>{
     th.classList.remove('asc','desc');
-    if(th.getAttribute('onclick').includes("'"+col+"'")) th.classList.add(movSortDir);
+    th.removeAttribute('aria-sort');
+    if((th.getAttribute('onclick')||'').includes("'"+col+"'")){
+      th.classList.add(movSortDir);
+      th.setAttribute('aria-sort',movSortDir==='asc'?'ascending':'descending');
+    }
   });
   filterMovements();
 }
@@ -5396,13 +5600,13 @@ function renderOrderTable(){
       <td style="color:var(--text2);font-size:11px">${rxEsc(item.unit||'زجاجة')}</td>
       <td style="color:var(--amber);font-weight:600">${avg>0?Math.round(avg).toLocaleString():'—'}</td>
       <td>
-        <input type="number" class="order-recv-input" id="omult_${item.id}"
+        <input type="number" class="order-recv-input" id="omult_${item.id}" aria-label="عدد العلب لـ ${rxEsc(item.name)}"
           value="${_keep.hasOwnProperty('omult_'+item.id)?_keep['omult_'+item.id]:2}" min="1" max="24"
           onchange="recalcOrderQty('${item.id}')"
           style="width:60px;padding:4px 6px;font-size:13px;font-weight:700;text-align:center">
       </td>
       <td>
-        <input type="number" class="order-recv-input" id="oqty_${item.id}"
+        <input type="number" class="order-recv-input" id="oqty_${item.id}" aria-label="الكمية المطلوبة من ${rxEsc(item.name)}"
           value="${_keep.hasOwnProperty('oqty_'+item.id)?_keep['oqty_'+item.id]:(qty||0)}" min="0" style="width:85px">
       </td>
       <td><button class="btn btn-ghost btn-sm" onclick="recalcOrderQty('${item.id}')">↺</button></td>
@@ -5840,9 +6044,9 @@ async function printAllUrgent(ordId){
 }
 
 // ── بناء ملف Excel الاستعجال عبر Anthropic API ──
-function buildUrgentXLSX(filename, ord, itemsList, extraSupplyNos){
-  if(typeof XLSX==='undefined'){
-    alert('مكتبة Excel غير محملة، انتظر ثوانٍ وحاول مرة أخرى');
+async function buildUrgentXLSX(filename, ord, itemsList, extraSupplyNos){
+  if(!await rxEnsureXLSX()){
+    alert('مكتبة Excel مش اتحمّلت. اتأكد من الإنترنت وجرّب تاني.');
     return;
   }
 
@@ -6826,7 +7030,7 @@ async function rxSessStart(role,uid){
     localStorage.setItem('rx_sess_v',JSON.stringify({h:await rxSha256Hex(tok),role:role,uid:uid||'',exp:Date.now()+8*3600000}));
   }catch(e){}
 }
-function rxSessClear(){ RX_JWT=null; RX_RT=null; ['rx_rt','rx_tok','rx_role','rx_user','rx_logged'].forEach(function(k){sessionStorage.removeItem(k);}); try{localStorage.removeItem('rx_sess_v');}catch(e){} }
+function rxSessClear(){ RX_JWT=null; RX_RT=null; ['rx_rt','rx_tok','rx_role','rx_user','rx_logged'].forEach(function(k){sessionStorage.removeItem(k);}); try{localStorage.removeItem('rx_sess_v');}catch(e){} try{localStorage.removeItem('rx_sess');}catch(e){} }
 async function rxAuthFirstRunUi(){
   if(RX_SB_AUTH){ var u0=document.getElementById('authUser'); if(u0){ u0.readOnly=false; u0.value=''; u0.placeholder='اسم المستخدم (أو الإيميل للمدير)'; u0.type='text'; } var c0=document.getElementById('authAdminLbl'); if(c0) c0.style.display='none'; return; }
   var st=await rxAdmLoad(); RX_ADM_FIRST=(st==='none');
@@ -6971,7 +7175,6 @@ function rxAuthSyncUi(){
   if(u&&!adm){ try{u.focus();}catch(x){} } else if(pw){ try{pw.focus();}catch(x){} }
 }
 function rxAuthAdminToggle(on){ _rxUserMode=!on; rxAuthSyncUi(); rxAuthFirstRunUi(); }
-function authUserMode(){ _rxUserMode=!_rxUserMode; rxAuthSyncUi(); }
 function _rxAuthErr(msg){
   var err=document.getElementById('authErr'); if(!err) return;
   var old=err.getAttribute('data-orig')||err.textContent; err.setAttribute('data-orig',old);
@@ -7427,17 +7630,83 @@ function rxRenderAudit(){
 (function(){ var g=window.gotoPage; window.gotoPage=function(p){ g(p); if(p==='audit'&&document.getElementById('page-audit').classList.contains('active')){ document.getElementById('topTitle').textContent='سجل التدقيق'; document.getElementById('topSub').textContent='من فعل ماذا ومتى'; rxRenderAudit(); } }; })();
 (function(){ var c=window.closeAuth; window.closeAuth=function(){ c(); if(!sessionStorage.getItem('rx_logged')){ sessionStorage.setItem('rx_logged','1'); rxLog('تسجيل دخول',rxActor()); } setTimeout(rxQUpdate,300); var n=document.getElementById('navAudit'); if(n&&RX_ROLE!=='admin') n.style.display='none'; }; })();
 // ── Supabase Auth ──
-async function rxSbTokenCall(grant,body){
-  var r=await fetch(SB_URL+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok) return null; var d=await r.json(); if(!d||!d.access_token) return null;
-  RX_JWT=d.access_token; RX_RT=d.refresh_token; RX_JWT_EXP=Date.now()+(d.expires_in||3600)*1000-60000;
-  try{ sessionStorage.setItem('rx_rt',RX_RT); }catch(e){} return d;
+// الجلسة: توكن التجديد بيتحفظ في sessionStorage وفي localStorage، عشان الصفحة ترجع لوحدها بعد التحديث
+// حتى لو المتصفح مسح sessionStorage (تاب جديد / متصفح تليجرام / إعادة فتح).
+var RX_TOKEN_ERR=null, RX_PROFILE_ERR='', RX_AUTH_WHY='';
+function rxAuthWhy(msg){
+  RX_AUTH_WHY=msg||'';
+  try{ var e=document.getElementById('authErr'); if(e&&msg){ e.textContent=msg; e.style.display='block'; e.setAttribute('data-keep','1'); } }catch(_){}
 }
-async function rxSbRefresh(){ if(!RX_RT) return false; var d=await rxSbTokenCall('refresh_token',{refresh_token:RX_RT}); return !!d; }
+function rxAuthWhyClear(){
+  RX_AUTH_WHY='';
+  try{ var e=document.getElementById('authErr'); if(e&&e.getAttribute('data-keep')){ e.style.display='none'; e.textContent=''; e.removeAttribute('data-keep'); } }catch(_){}
+}
+function rxSessSave(rt){
+  if(!rt) return;
+  try{ sessionStorage.setItem('rx_rt',rt); }catch(e){}
+  try{ localStorage.setItem('rx_sess',JSON.stringify({rt:rt,at:Date.now()})); }catch(e){}
+}
+function rxSessRead(){
+  try{ var a=sessionStorage.getItem('rx_rt'); if(a) return a; }catch(e){}
+  try{ var o=JSON.parse(localStorage.getItem('rx_sess')||'null'); if(o&&o.rt) return o.rt; }catch(e){}
+  return null;
+}
+function rxSessWipe(){
+  try{ sessionStorage.removeItem('rx_rt'); }catch(e){}
+  try{ localStorage.removeItem('rx_sess'); }catch(e){}
+}
+function rxJwtInfo(t){
+  try{
+    var p=String(t||'').split('.'); if(p.length<2) return null;
+    var b=p[1].replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4) b+='=';
+    var j=JSON.parse(decodeURIComponent(escape(atob(b))));
+    return {sub:j.sub||null,email:j.email||null,exp:j.exp||0};
+  }catch(e){ return null; }
+}
+async function rxSbTokenCall(grant,body){
+  RX_TOKEN_ERR=null;
+  var r;
+  try{
+    r=await fetch(SB_URL+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  }catch(e){
+    RX_TOKEN_ERR={status:0,msg:(e&&e.message)||'network'};
+    return null;
+  }
+  if(!r.ok){
+    var t=''; try{ t=await r.text(); }catch(e){}
+    RX_TOKEN_ERR={status:r.status,msg:t.slice(0,200)};
+    return null;
+  }
+  var d=null; try{ d=await r.json(); }catch(e){}
+  if(!d||!d.access_token){ RX_TOKEN_ERR={status:200,msg:'رد من غير توكن'}; return null; }
+  RX_JWT=d.access_token; RX_RT=d.refresh_token||RX_RT; RX_JWT_EXP=Date.now()+(d.expires_in||3600)*1000-60000;
+  rxSessSave(RX_RT);
+  return d;
+}
+async function rxSbRefresh(){
+  if(!RX_RT) RX_RT=rxSessRead();
+  if(!RX_RT) return false;
+  var d=await rxSbTokenCall('refresh_token',{refresh_token:RX_RT});
+  if(!d&&RX_TOKEN_ERR&&(RX_TOKEN_ERR.status===400||RX_TOKEN_ERR.status===401||RX_TOKEN_ERR.status===403)) rxSessWipe();
+  return !!d;
+}
 setInterval(function(){ if(RX_SB_AUTH&&RX_JWT&&Date.now()>RX_JWT_EXP) rxSbRefresh(); },30000);
 async function rxSbProfile(uid,email){
-  var r=await fetch(SB_URL+'/rest/v1/app_profiles?select=role,place,perms&user_id=eq.'+encodeURIComponent(uid),{headers:sbHeaders()});
-  if(!r.ok) return false; var a=await r.json(); if(!a.length) return false; var p=a[0];
+  RX_PROFILE_ERR='';
+  var r=null;
+  try{
+    r=await fetch(SB_URL+'/rest/v1/app_profiles?select=role,place,perms&user_id=eq.'+encodeURIComponent(uid),{headers:sbHeaders()});
+  }catch(e){ RX_PROFILE_ERR='تعذّر قراءة صلاحيات الحساب (شبكة)'; return false; }
+  if(r.status===401||r.status===403){
+    // التوكن لسه مش متقبول — نجدد مرة ونحاول تاني
+    if(await rxSbRefresh()){
+      try{ r=await fetch(SB_URL+'/rest/v1/app_profiles?select=role,place,perms&user_id=eq.'+encodeURIComponent(uid),{headers:sbHeaders()}); }catch(e){ RX_PROFILE_ERR='تعذّر قراءة صلاحيات الحساب (شبكة)'; return false; }
+    }
+  }
+  if(!r.ok){ RX_PROFILE_ERR='قراءة الصلاحيات رجّعت HTTP '+r.status; return false; }
+  var a=[]; try{ a=await r.json(); }catch(e){}
+  if(!a.length){ RX_PROFILE_ERR='مفيش صف صلاحيات في app_profiles للحساب ده'; return false; }
+  var p=a[0];
   if(p.role==='admin'){ RX_ROLE='admin'; RX_USER=null; RX_PERMS={}; return true; }
   if(p.role!=='pharm'&&p.role!=='ward') return false;
   RX_ROLE='admin'; RX_USER={id:uid,name:rxEmailToUser(email)||'user',place:p.place||'',utype:p.role,perms:(p.perms&&typeof p.perms==='object')?p.perms:{dash_view:true,request:true}};
@@ -7455,13 +7724,48 @@ async function rxSbLoginFlow(){
   sessionStorage.setItem('rx_logged_sb','1'); closeAuth();
 }
 async function rxSbRestore(){
-  var rt=sessionStorage.getItem('rx_rt'); if(!rt) return false; RX_RT=rt;
-  var d=await rxSbTokenCall('refresh_token',{refresh_token:rt}); if(!d) return false;
-  return await rxSbProfile(d.user.id,d.user.email);
+  var rt=rxSessRead();
+  if(!rt){ rxAuthWhy('مفيش جلسة محفوظة على الجهاز ده. اكتب كلمة السر مرة واحدة، وبعد كده مش هتتطلب تاني.'); return false; }
+  RX_RT=rt;
+  var d=await rxSbTokenCall('refresh_token',{refresh_token:rt});
+  if(!d){
+    var e=RX_TOKEN_ERR||{}, st=e.status||0;
+    if(st===400||st===401||st===403){
+      rxSessWipe();
+      rxAuthWhy('الجلسة المحفوظة انتهت أو اتلغت. سجّل الدخول بكلمة السر مرة واحدة. (HTTP '+st+')');
+    } else if(st){
+      rxAuthWhy('تعذّر تجديد الجلسة (HTTP '+st+'). جرّب تحديث الصفحة تاني، ومتحتاجش تكتب كلمة السر لو المشكلة اتحلت.');
+    } else {
+      rxAuthWhy('مفيش اتصال بـ Supabase عشان تتجدد الجلسة. اتأكد من النت وجرّب تحديث الصفحة. (الجلسة المحفوظة لسه موجودة)');
+    }
+    return false;
+  }
+  var j=rxJwtInfo(d.access_token)||{};
+  var u=d.user||{};
+  var uid=u.id||u.sub||j.sub||'', em=u.email||j.email||'';
+  if(!uid){ rxAuthWhy('التوكن اتجدد بس من غير معرّف حساب. سجّل الدخول تاني.'); return false; }
+  var ok=await rxSbProfile(uid,em);
+  if(!ok){ await new Promise(function(z){ setTimeout(z,700); }); ok=await rxSbProfile(uid,em); }
+  if(!ok) rxAuthWhy('الجلسة شغالة بس مفيش صلاحية على النظام: '+RX_PROFILE_ERR+' — كلّم المدير.');
+  return ok;
 }
 // استرجاع الجلسة: لازم توكن عشوائي مطابق للـ hash المحفوظ ومش منتهي (قيمة rx_role لوحدها مبتكفيش)
 (async function(){
-  if(RX_SB_AUTH){ try{ if(await rxSbRestore()) closeAuth(); else { sessionStorage.removeItem('rx_rt'); rxAuthFirstRunUi(); } }catch(e){ rxAuthFirstRunUi(); } return; }
+  if(/[?&]rxtest=1/.test(location.search)){ setTimeout(function(){ try{ rxRunTests(); }catch(e){ console.error(e); } },60); return; }
+  if(RX_SB_AUTH){
+    try{
+      var _eh=document.getElementById('authErr');
+      if(_eh&&rxSessRead()){ _eh.textContent='جاري استرجاع الجلسة...'; _eh.style.display='block'; _eh.style.opacity='.7'; _eh.setAttribute('data-keep','1'); }
+      var okRestore=await rxSbRestore();
+      if(_eh) _eh.style.opacity='';
+      if(okRestore){ rxAuthWhyClear(); closeAuth(); }
+      else { if(!RX_AUTH_WHY) rxAuthWhy('محتاج تسجيل دخول. اكتب كلمة السر مرة واحدة.'); rxAuthFirstRunUi(); if(RX_AUTH_WHY) rxAuthWhy(RX_AUTH_WHY); }
+    }catch(e){
+      rxAuthWhy('تعذّر استرجاع الجلسة: '+((e&&e.message)||e));
+      try{ rxAuthFirstRunUi(); }catch(_){}
+    }
+    return;
+  }
   try{
     var tok=sessionStorage.getItem('rx_tok'), role=sessionStorage.getItem('rx_role'), uid=sessionStorage.getItem('rx_user')||'';
     var v=JSON.parse(localStorage.getItem('rx_sess_v')||'null');
