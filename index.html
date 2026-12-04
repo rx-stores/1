@@ -7307,12 +7307,19 @@ function rxEmailToUser(e){
 }
 async function rxAdminCall(body){
   try{
-    if(RX_JWT&&Date.now()>RX_JWT_EXP) await rxSbRefresh();
+    if(!RX_JWT) return {ok:false,error:'مفيش توكن مستخدم في الصفحة. اعمل تحديث (F5) وسجّل دخول تاني.'};
+    if(Date.now()>RX_JWT_EXP){
+      var okRef=await rxSbRefresh();
+      if(!okRef&&Date.now()>RX_JWT_EXP) return {ok:false,error:'الجلسة انتهت ومش قادرة تتجدد. اعمل تحديث (F5) وسجّل دخول تاني.'};
+    }
     var r=await fetch(SB_URL+'/functions/v1/rx-users',{method:'POST',headers:sbHeaders(),body:JSON.stringify(body)});
-    var d=null; try{ d=await r.json(); }catch(e){}
+    var txt=''; try{ txt=await r.text(); }catch(e){}
+    var d=null; try{ d=JSON.parse(txt); }catch(e){}
     if(r.ok&&d&&d.ok) return {ok:true,user_id:d.user_id};
-    if(r.status===404) return {ok:false,error:'الدالة rx-users مش منشورة في Supabase (اتبع خطوات النشر)'};
-    return {ok:false,error:(d&&d.error)||('HTTP '+r.status)};
+    if(d&&d.error) return {ok:false,error:String(d.error)};
+    if(r.status===404) return {ok:false,error:'الدالة rx-users مش منشورة على المشروع ده (404). انشرها من Edge Functions.'};
+    if(r.status===401||r.status===403) return {ok:false,error:'Supabase رفض الطلب قبل ما يوصل للدالة (HTTP '+r.status+'). اتأكد إن Verify JWT مقفول وإن الدالة منشورة آخر نسخة.'+(txt?' · '+txt.slice(0,140):'')};
+    return {ok:false,error:'HTTP '+r.status+(txt?' · '+txt.slice(0,180):' (رد فاضي من الدالة)')};
   }catch(e){ return {ok:false,error:'تعذّر الاتصال بالدالة: '+(e&&e.message||'')}; }
 }
 async function rxSaveUser(){
