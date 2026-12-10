@@ -399,7 +399,7 @@ tbody tr:last-child td{border-bottom:none}
 .dx .k3{background:linear-gradient(135deg,#fff3e2,#fff 70%)}.dx .k3 .ic{background:linear-gradient(135deg,#F59E0B,#EF4444)}.dx .k3 strong{color:#c2410c}
 .dx .k4{background:linear-gradient(135deg,#e8f0ff,#fff 70%)}.dx .k4 .ic{background:linear-gradient(135deg,#2563EB,#06B6D4)}.dx .k4 strong{color:#1d4ed8}
 .dx .row{display:grid;gap:14px;margin-bottom:14px}
-.dx .r1{grid-template-columns:1fr 1.3fr 1.2fr}.dx .r2{grid-template-columns:2.4fr 1fr}
+.dx .r1{grid-template-columns:1fr 1.3fr 1.2fr}.dx .r2{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
 .dx .p{background:rgba(255,255,255,.85);border:1px solid #fff;border-radius:18px;box-shadow:0 8px 28px rgba(37,99,235,.08);padding:14px 16px;min-width:0}
 .dx .p h3{font-size:15px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .dx .p h3:before{content:"";width:5px;height:16px;border-radius:3px;background:linear-gradient(180deg,#06B6D4,#2563EB)}
@@ -941,6 +941,13 @@ html.night .stat-card{border-color:#2B4466}
 
     <!-- ══════════ MOVEMENTS ══════════ -->
     <div id="page-movements" class="page">
+      <div class="card" id="pendingCard" style="display:none;margin-bottom:14px;border-color:rgba(240,160,60,0.5)">
+        <div class="card-header">
+          <div class="card-title">⏳ الحركات المعلقة <span id="pendingCount" style="font-weight:400;color:var(--text2);font-size:12px"></span></div>
+          <div style="font-size:11.5px;color:var(--text2);text-align:left;line-height:1.5">إذون اتوقفت بسبب نقص رصيد — محفوظة كاملة<br>بدون أي خصم من أي رصيد</div>
+        </div>
+        <div class="card-body no-pad"><div id="pendingMsg" style="display:none"></div><div id="pendingList"></div></div>
+      </div>
       <div class="card">
         <div class="card-header">
           <div class="card-title">📋 سجل الحركات</div>
@@ -993,7 +1000,8 @@ html.night .stat-card{border-color:#2B4466}
             <select id="fMovType" onchange="onMovTypeChange()">
               <option value="صرف">📤 صرف — إذن صرف (صنف واحد)</option>
               <option value="صرف-إذن-كامل">📋 صرف — إذن كامل (أصناف متعددة)</option>
-              <option value="وارد">📥 وارد — فاتورة استلام</option>
+              <option value="وارد">📥 وارد — فاتورة استلام (صنف واحد)</option>
+              <option value="وارد-فاتورة">📥 وارد — فاتورة استلام (أصناف متعددة)</option>
             </select>
           </div>
 
@@ -1063,11 +1071,11 @@ html.night .stat-card{border-color:#2B4466}
           <div id="bulkOrderForm" style="display:none">
             <div class="form-grid">
               <div class="fg">
-                <label for="boDoc">رقم إذن الصرف *</label>
+                <label for="boDoc" id="boDocLabel">رقم إذن الصرف *</label>
                 <input type="text" id="boDoc" placeholder="مثال: ص-2025-001">
               </div>
               <div class="fg" id="boPartyWrap">
-                <label for="boParty">الدور / الجهة *</label>
+                <label for="boParty" id="boPartyLabel">الدور / الجهة *</label>
                 <input type="text" id="boParty" placeholder="مثال: العناية المركزة — دور 3" style="display:none">
               </div>
               <div class="fg">
@@ -1090,7 +1098,7 @@ html.night .stat-card{border-color:#2B4466}
             </div>
             <div style="margin-top:16px">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                <strong style="color:var(--teal)">📦 أصناف الإذن</strong>
+                <strong style="color:var(--teal)" id="boItemsLabel">📦 أصناف الإذن</strong>
                 <button type="button" class="btn btn-ghost btn-sm" onclick="addBulkRow()">➕ إضافة صنف</button>
               </div>
               <div id="bulkRowsContainer"></div>
@@ -3107,6 +3115,7 @@ function rxEnsureXLSX(){
 
 function init(){
   loadCustomParties();
+  try{ rxPendingLoad(); }catch(e){}
   showLoader('جاري تحميل البيانات...','☁️');
   loadFromSupabase();
 }
@@ -3172,6 +3181,7 @@ async function loadFromSupabase(){
     try{ await sbLoadStockLog(); }catch(e){ console.warn('sbLoadStockLog:',e); }
     try{ await sbLoadItemGroups(); }catch(e){}
     try{ await sbLoadSettings(); }catch(e){}
+    try{ await sbLoadPending(); }catch(e){}
     try{ await rxLoadUsers(); }catch(e){}
     if(!items.length) await seedItems();
     setSBStatus('online');
@@ -3313,6 +3323,7 @@ function renderAll(){
   fillSelects();
   updateDeficitBadge();
   renderTalaf();
+  try{ renderPending(); }catch(e){}
   try{ rxA11yLabels(); }catch(e){}
 }
 
@@ -3498,6 +3509,9 @@ function bellAlerts(){
   }catch(e){}
   try{
     if(talafRecords&&talafRecords.length){var old=talafRecords.filter(r=>talafAgeDays(r)>TALAF_OLD_DAYS).length;out.push({ic:'♻️',t:talafRecords.length+' تالف بانتظار التبديل',s:old?old+' منها متأخرة':'',go:"gotoPage('talaf')",c:'w'});}
+  }catch(e){}
+  try{
+    if(pendingMoves&&pendingMoves.length) out.push({ic:'⏳',t:pendingMoves.length+' حركة معلقة',s:'مستنية مراجعة الرصيد',go:"gotoPage('movements')",c:'w'});
   }catch(e){}
   return out;
 }
@@ -3739,7 +3753,8 @@ function renderDash(){
 // ═══════════════════ ADD MOVEMENT ═══════════════════
 function onMovTypeChange(){
   const t=document.getElementById('fMovType').value;
-  const isBulk=(t==='صرف-إذن-كامل');
+  const isBulk=(t==='صرف-إذن-كامل'||t==='وارد-فاتورة');
+  const isInboundBulk=(t==='وارد-فاتورة');
   document.getElementById('singleMovForm').style.display=isBulk?'none':'block';
   document.getElementById('bulkOrderForm').style.display=isBulk?'block':'none';
   if(isBulk){
@@ -3747,7 +3762,22 @@ function onMovTypeChange(){
     boStaff.innerHTML='<option value="">— اختر الموظف —</option>'+staff.map(s=>`<option value="${s.id}">${rxEsc(s.name)}</option>`).join('');
     if(!document.getElementById('boDate').value)
       document.getElementById('boDate').value=new Date().toISOString().split('T')[0];
-    if(!document.getElementById('bulkRowsContainer').children.length) addBulkRow();
+    const boDocLbl=document.getElementById('boDocLabel');
+    const boPartyLbl=document.getElementById('boPartyLabel');
+    if(boDocLbl) boDocLbl.textContent=isInboundBulk?'رقم الفاتورة *':'رقم إذن الصرف *';
+    if(boPartyLbl) boPartyLbl.textContent=isInboundBulk?'اسم الشركة *':'الدور / الجهة *';
+    const boDocInp=document.getElementById('boDoc');
+    if(boDocInp) boDocInp.placeholder=isInboundBulk?'مثال: ف-2025-001':'مثال: ص-2025-001';
+    const boPartyInp=document.getElementById('boParty');
+    if(boPartyInp) boPartyInp.placeholder=isInboundBulk?'مثال: شركة النيل للأدوية':'مثال: العناية المركزة — دور 3';
+    const saveBtn=document.querySelector('#bulkOrderForm button[onclick="saveBulkOrder()"]');
+    if(saveBtn) saveBtn.textContent=isInboundBulk?'💾 تسجيل الفاتورة كاملة':'💾 تسجيل الإذن كاملاً';
+    const itemsLbl=document.getElementById('boItemsLabel');
+    if(itemsLbl) itemsLbl.textContent=isInboundBulk?'📦 أصناف الفاتورة':'📦 أصناف الإذن';
+    document.getElementById('bulkRowsContainer').innerHTML='';
+    addBulkRow();
+    const sumEl=document.getElementById('bulkSummary');
+    if(sumEl){ sumEl.style.display='none'; sumEl.innerHTML=''; }
     fillBulkPartyDropdown();
     return;
   }
@@ -3898,21 +3928,38 @@ function bulkRowHtml(rowIdx){
   </div>`;
 }
 
-function bulkBatchRowHtml(itemId,selectedExpiry,qty){
+function bulkBatchRowHtml(itemId,selectedExpiry,qty,inbound){
   const item=items.find(i=>i.id===itemId);
   if(!item) return '';
+  // وارد: بنكتب تاريخ صلاحية جديد لكل دفعة (زي الوارد بصنف واحد)
+  if(inbound && itemNeedsExpiry(itemId)){
+    return `<div class="form-grid bulk-batch" style="gap:6px;margin-bottom:4px;align-items:end">
+    <div class="fg" style="margin:0">
+      <label style="font-size:11px">تاريخ الصلاحية</label>
+      <input type="date" class="bulk-exp-inp" style="direction:ltr" value="${selectedExpiry||''}">
+    </div>
+    <div class="fg" style="margin:0">
+      <label style="font-size:11px">الكمية *</label>
+      <input type="number" min="1" class="bulk-qty-inp" placeholder="0" value="${qty||''}">
+    </div>
+    <div style="margin:0">
+      <button type="button" class="btn btn-icon btn-sm" style="background:var(--red-dim);color:var(--red);border:1px solid rgba(248,81,73,0.3)" onclick="this.closest('.bulk-batch').remove()" title="حذف">🗑</button>
+    </div>
+  </div>`;
+  }
   const batches=computeItemBatches(item);
   const expirySet=new Map();
   batches.forEach(b=>expirySet.set(b.expiry,b.qty));
-  if(selectedExpiry!==undefined&&!expirySet.has(selectedExpiry||''))
-    expirySet.set(selectedExpiry||'',0);
+  // ممنوع نضيف دفعة وهمية برصيد صفر: ده اللي كان بيخلي الفورم يختار «بدون تاريخ» متاح 0
+  if(selectedExpiry && !expirySet.has(selectedExpiry)) expirySet.set(selectedExpiry,0);
   const sorted=[...expirySet.entries()].sort((a,b)=>(a[0]||'9999-99-99').localeCompare(b[0]||'9999-99-99'));
-  const expOpts=sorted.map(([exp,q])=>{
+  let expOpts=sorted.map(([exp,q])=>{
     const val=exp?exp:'__NONE__';
     const label=(exp?('صلاحية '+exp):'بدون تاريخ صلاحية')+(q>0?(' — متاح: '+q.toLocaleString()+' '+item.unit):'');
     const sel=((selectedExpiry||'')===exp)?'selected':'';
     return `<option value="${val}" ${sel}>${label}</option>`;
   }).join('');
+  if(!expOpts) expOpts='<option value="__NONE__">بدون تاريخ صلاحية</option>';
   return `<div class="form-grid bulk-batch" style="gap:6px;margin-bottom:4px;align-items:end">
     <div class="fg" style="margin:0">
       <label style="font-size:11px">تاريخ / دفعة *</label>
@@ -3950,8 +3997,9 @@ function onBulkItemChange(sel){
   if(!itemId) return;
   const item=items.find(i=>i.id===itemId);
   const tracked=item&&itemNeedsExpiry(itemId);
+  const inbound=rxBulkIsInbound();
   if(tracked){
-    batchesDiv.insertAdjacentHTML('beforeend',bulkBatchRowHtml(itemId,'',''));
+    batchesDiv.insertAdjacentHTML('beforeend',bulkBatchRowHtml(itemId,'','',inbound));
     if(addBatchBtn) addBatchBtn.style.display='';
   } else {
     batchesDiv.insertAdjacentHTML('beforeend',`
@@ -3972,10 +4020,11 @@ function addBulkBatchRow(btn){
   if(!itemId){alert('اختر الصنف أولاً');return;}
   if(!itemNeedsExpiry(itemId)){alert('هذا الصنف لا يدعم تتبع تواريخ الصلاحية');return;}
   const batchesDiv=row.querySelector('.bulk-batches');
-  batchesDiv.insertAdjacentHTML('beforeend',bulkBatchRowHtml(itemId,'',''));
+  batchesDiv.insertAdjacentHTML('beforeend',bulkBatchRowHtml(itemId,'','',rxBulkIsInbound()));
 }
 
-function clearBulkForm(){
+function clearBulkForm(keepSummary){
+  editingPendingId='';
   document.getElementById('boDoc').value='';
   document.getElementById('boParty').value='';
   const boSel=document.getElementById('boPartySelect');if(boSel)boSel.selectedIndex=0;
@@ -3985,22 +4034,52 @@ function clearBulkForm(){
   document.getElementById('boDate').value=new Date().toISOString().split('T')[0];
   document.getElementById('boNotes').value='';
   document.getElementById('bulkRowsContainer').innerHTML='';
-  document.getElementById('bulkSummary').style.display='none';
+  const sumEl=document.getElementById('bulkSummary');
+  if(!keepSummary&&sumEl){ sumEl.style.display='none'; sumEl.innerHTML=''; }
   document.getElementById('movFormAlert').innerHTML='';
+  const boSel2=document.getElementById('boPartySelect');
+  if(boSel2){ try{ boSel2.value=''; }catch(e){} }
   addBulkRow();
   fillBulkPartyDropdown();
 }
 
-async function saveBulkOrder(){
-  if(movBusy) return;
-  movBusy=true; setBtnBusy('saveBulkOrder()',true);
-  try{ await _saveBulkOrderInner(); }
-  catch(e){
-    const el=document.getElementById('movFormAlert');
-    if(el) el.innerHTML=`<div class="alert alert-red">❌ ${e.message||e}</div>`;
-  }finally{ movBusy=false; setBtnBusy('saveBulkOrder()',false); }
+// ═══════════════════ توفر الرصيد للصرف — مصدر واحد للحقيقة ═══════════════════
+// الرصيد الكلي للصنف (item.stock) هو المرجع الأساسي، زي فورم الصنف الواحد بالظبط.
+// دفعات الصلاحية تفصيلة إضافية للأصناف اللي بتتتبع صلاحيتها فقط، ومش مسموح إنها تنفي
+// وجود رصيد في الصنف.
+function rxItemTotalStock(item){ return Math.max(0, Number(item&&item.stock)||0); }
+
+async function rxRefreshItemStock(item){
+  if(!item) return 0;
+  try{ item.stock=await sbFetchItemStock(item.id); }catch(e){}
+  return rxItemTotalStock(item);
 }
-async function _saveBulkOrderInner(){
+
+// المتاح لسطر صرف واحد
+// mode: 'stock'     = صنف مش بيتتبع بالصلاحية → المتاح هو رصيد الصنف كله
+//       'batch'     = دفعة صلاحية موجودة في سجل الحركات
+//       'remainder' = صنف بيتتبع بالصلاحية ومن غير دفعة مختارة → الفرق بين الرصيد ومجموع الدفعات
+function rxLineAvailability(item,expiry){
+  if(!item) return {available:0,total:0,mode:'none'};
+  const total=rxItemTotalStock(item);
+  const batches=computeItemBatches(item);
+  const sum=batches.reduce(function(s,b){ return s+(Number(b.qty)||0); },0);
+  if(!itemNeedsExpiry(item.id)) return {available:total,total:total,mode:'stock'};
+  if(!expiry) return {available:Math.max(0,Math.round((total-sum)*1000)/1000),total:total,mode:'remainder'};
+  const b=batches.find(function(x){ return x.expiry===expiry; });
+  if(b) return {available:Number(b.qty)||0,total:total,mode:'batch'};
+  return {available:Math.max(0,Math.round((total-sum)*1000)/1000),total:total,mode:'remainder'};
+}
+
+function rxBulkIsInbound(){
+  const t=document.getElementById('fMovType');
+  return !!t&&t.value==='وارد-فاتورة';
+}
+
+// قراءة فورم الإذن (صرف أو وارد) وتحويله لطلب واحد. null معناه فيه خطأ اتكتب على الشاشة.
+function rxBulkReadRequest(){
+  const inbound=rxBulkIsInbound();
+  const alertEl=document.getElementById('movFormAlert');
   const docNo=document.getElementById('boDoc').value.trim();
   const party=document.getElementById('boParty').value.trim();
   const staffId=document.getElementById('boStaff').value;
@@ -4012,97 +4091,384 @@ async function _saveBulkOrderInner(){
     const otherDetail=boOtherInpEl.value.trim();
     notes=notes?otherDetail+' — '+notes:otherDetail;
   }
-  const alertEl=document.getElementById('movFormAlert');
   if(!docNo||!party||!staffId||!date){
-    alertEl.innerHTML=`<div class="alert alert-red">⚠️ يرجى تعبئة رقم الإذن والجهة والمسؤول والتاريخ</div>`;return;
+    alertEl.innerHTML=`<div class="alert alert-red">⚠️ يرجى تعبئة ${inbound?'رقم الفاتورة':'رقم الإذن'} والجهة والمسؤول والتاريخ</div>`;
+    return null;
   }
   const staffMem=staff.find(s=>s.id===staffId);
+  if(!staffMem){ alertEl.innerHTML=`<div class="alert alert-red">⚠️ المسؤول غير موجود</div>`; return null; }
   const rows=[...document.getElementById('bulkRowsContainer').querySelectorAll('.bulk-row')];
-  if(!rows.length){alertEl.innerHTML=`<div class="alert alert-red">⚠️ يرجى إضافة صنف واحد على الأقل</div>`;return;}
+  if(!rows.length){ alertEl.innerHTML=`<div class="alert alert-red">⚠️ يرجى إضافة صنف واحد على الأقل</div>`; return null; }
 
-  const orderLines=[];
+  const map={};
   for(const row of rows){
     const itemId=row.querySelector('.bulk-item-sel').value;
     if(!itemId) continue;
     const item=items.find(i=>i.id===itemId);
-    const batches=[...row.querySelectorAll('.bulk-batch')].map(b=>({
-      expiry:(b.querySelector('.bulk-exp-sel').value||'')==='__NONE__'?'':(b.querySelector('.bulk-exp-sel').value||''),
-      qty:parseFloat(b.querySelector('.bulk-qty-inp').value)||0
-    })).filter(b=>b.qty>0);
-    if(!batches.length) continue;
-    orderLines.push({item,batches});
+    if(!item) continue;
+    const parts=[...row.querySelectorAll('.bulk-batch')].map(function(b){
+      const dateInp=b.querySelector('.bulk-exp-inp');
+      const sel=b.querySelector('.bulk-exp-sel');
+      let expiry='';
+      if(dateInp) expiry=dateInp.value||'';
+      else if(sel) expiry=(sel.value==='__NONE__'?'':(sel.value||''));
+      const qty=parseFloat((b.querySelector('.bulk-qty-inp')||{}).value)||0;
+      return {expiry:expiry,qty:qty};
+    }).filter(function(p){ return p.qty>0; });
+    if(!parts.length) continue;
+    if(!map[itemId]) map[itemId]={itemId:itemId,itemName:item.name,unit:item.unit||'زجاجة',parts:[]};
+    parts.forEach(function(p){
+      const e=map[itemId].parts.find(function(x){ return x.expiry===p.expiry; });
+      if(e) e.qty+=p.qty; else map[itemId].parts.push({expiry:p.expiry,qty:p.qty});
+    });
   }
-  if(!orderLines.length){alertEl.innerHTML=`<div class="alert alert-red">⚠️ يرجى إدخال كمية صحيحة لصنف واحد على الأقل</div>`;return;}
-  { const _m={}; orderLines.forEach(l=>{ const k=l.item.id; if(!_m[k]) _m[k]={item:l.item,batches:[]}; l.batches.forEach(b=>{ const e=_m[k].batches.find(x=>x.expiry===b.expiry); if(e) e.qty+=b.qty; else _m[k].batches.push({expiry:b.expiry,qty:b.qty}); }); }); orderLines.length=0; Object.values(_m).forEach(x=>orderLines.push(x)); } // نجمع صفوف نفس الصنف قبل فحص الرصيد
+  const list=Object.values(map);
+  if(!list.length){ alertEl.innerHTML=`<div class="alert alert-red">⚠️ يرجى إدخال كمية صحيحة لصنف واحد على الأقل</div>`; return null; }
+  return {kind:inbound?'وارد':'صرف',docNo:docNo,party:party,staffId:staffId,staffName:staffMem.name,date:date,notes:notes,items:list};
+}
 
-  const toSave=[];
+// فحص الإذن كله قبل تنفيذ أي حاجة: لو صنف واحد ناقص، الطلب كله يتوقف
+async function rxValidateIssueRequest(req){
   const blocked=[];
-  for(const line of orderLines){
-    const {item,batches}=line;
-    const allBatches=computeItemBatches(item);
-    const lineParts=[];
-    let lineBlocked=false;
-    let blockReason='';
-    for(const b of batches){
-      const batchData=allBatches.find(x=>x.expiry===b.expiry);
-      const available=batchData?batchData.qty:0;
-      if(b.qty>available){
-        lineBlocked=true;
-        blockReason=`الكمية المطلوبة ${b.qty.toLocaleString()} ${rxEsc(item.unit)} من ${batchLabel(b.expiry)} أكبر من المتاح (${available.toLocaleString()} ${rxEsc(item.unit)})`;
-        break;
-      }
-      lineParts.push({expiry:b.expiry,qty:b.qty});
+  const byKey={}, byItem={};
+  for(const it of (req&&req.items)||[]){
+    const item=items.find(i=>i.id===it.itemId);
+    if(!item){ blocked.push({itemId:it.itemId,itemName:it.itemName,reason:'الصنف مش موجود في المخزن'}); continue; }
+    await rxRefreshItemStock(item); // رصيد حقيقي من القاعدة قبل أي فحص
+    for(const part of it.parts||[]){
+      const a=rxLineAvailability(item,part.expiry);
+      const key=item.id+'|'+(part.expiry||'');
+      const usedKey=byKey[key]||0, usedItem=byItem[item.id]||0;
+      const available=Math.max(0,Math.min(a.available-usedKey,a.total-usedItem));
+      if(part.qty>available){
+        blocked.push({
+          itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',expiry:part.expiry||'',qty:part.qty,
+          available:available,total:a.total,
+          reason:`المطلوب ${part.qty.toLocaleString()} ${item.unit||''} — المتاح ${available.toLocaleString()} ${item.unit||''}`+
+                 (part.expiry?' من '+batchLabel(part.expiry):'')+
+                 (a.mode==='stock'?` (رصيد الصنف ${a.total.toLocaleString()})`:'')
+        });
+      } else { byKey[key]=usedKey+part.qty; byItem[item.id]=usedItem+part.qty; }
     }
-    if(lineBlocked) blocked.push({item,reason:blockReason});
-    else toSave.push({item,parts:lineParts});
   }
+  return {ok:!blocked.length,blocked:blocked};
+}
 
-  const savedNames=[];
-  const failed=[];
+// تنفيذ إذن صرف اتأكد إنه سليم بالكامل
+async function rxExecuteIssue(req){
+  const saved=[], failed=[];
   const createdAt=new Date().toISOString();
   let serialCursor=(await nextSerial())-1;
-  for(const line of toSave){
+  for(const it of req.items){
+    const item=items.find(i=>i.id===it.itemId);
+    if(!item) continue;
     serialCursor++;
     const serial=serialCursor;
     let savedQty=0;
-    for(const p of line.parts){
+    for(const p of it.parts){
       const mov={
         id:'mov_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
-        serial,type:'صرف',itemId:line.item.id,itemName:line.item.name,
-        qty:p.qty,docNo,party,staffId,staffName:staffMem.name,
-        date,notes,expiry:p.expiry,
-        archived:false,fiscalYear:getFiscalYear(date),createdAt
+        serial,type:'صرف',itemId:item.id,itemName:item.name,
+        qty:p.qty,docNo:req.docNo,party:req.party,staffId:req.staffId,staffName:req.staffName,
+        date:req.date,notes:req.notes,expiry:p.expiry,
+        archived:false,fiscalYear:getFiscalYear(req.date),createdAt:createdAt
       };
       try{
-        if(!(await sbSaveMovement(mov))) throw new Error('تعذّر حفظ الحركة');
-        try{ await applyStockDelta(line.item,-p.qty,'صرف إذن '+docNo+' #'+serial,mov.id); }
+        if(!(await sbSaveMovement(mov))) throw new Error('تعذّر حفظ الحركة في قاعدة البيانات');
+        try{ await applyStockDelta(item,-p.qty,'صرف إذن '+req.docNo+' #'+serial,mov.id); }
         catch(e){ await sbDelete('movements',mov.id); throw e; }
         movements.push(mov); savedQty+=p.qty;
-      }catch(e){
-        failed.push(`${rxEsc(line.item.name)}: ${e.message||e}`);
-      }
+      }catch(e){ failed.push({itemName:item.name,error:(e&&e.message)||String(e)}); }
     }
     movCounter=Math.max(movCounter,serial);
-    if(savedQty) savedNames.push(`${rxEsc(line.item.name)} (${savedQty.toLocaleString()} ${rxEsc(line.item.unit)})`);
+    if(savedQty) saved.push({itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',qty:savedQty,remaining:rxItemTotalStock(item),serial:serial});
   }
-  if(savedNames.length){save();renderAll();}
+  if(saved.length){ try{ save(); renderAll(); }catch(e){} }
+  try{ await syncToSheets(); }catch(e){}
+  return {saved:saved,failed:failed,docNo:req.docNo};
+}
 
-  const summaryEl=document.getElementById('bulkSummary');
-  summaryEl.style.display='block';
+// تنفيذ إذن وارد بأصناف متعددة
+async function rxExecuteBulkInbound(req){
+  const saved=[], failed=[];
+  const createdAt=new Date().toISOString();
+  let serialCursor=(await nextSerial())-1;
+  for(const it of req.items){
+    const item=items.find(i=>i.id===it.itemId);
+    if(!item) continue;
+    serialCursor++;
+    const serial=serialCursor;
+    let savedQty=0;
+    for(const p of it.parts){
+      const mov={
+        id:'mov_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
+        serial,type:'وارد',itemId:item.id,itemName:item.name,
+        qty:p.qty,docNo:req.docNo,party:req.party,staffId:req.staffId,staffName:req.staffName,
+        date:req.date,notes:req.notes,expiry:p.expiry,
+        archived:false,fiscalYear:getFiscalYear(req.date),createdAt:createdAt
+      };
+      try{
+        if(!(await sbSaveMovement(mov))) throw new Error('تعذّر حفظ الحركة في قاعدة البيانات');
+        try{ await applyStockDelta(item,p.qty,'وارد فاتورة '+req.docNo+' #'+serial,mov.id); }
+        catch(e){ await sbDelete('movements',mov.id); throw e; }
+        movements.push(mov); savedQty+=p.qty;
+      }catch(e){ failed.push({itemName:item.name,error:(e&&e.message)||String(e)}); }
+    }
+    movCounter=Math.max(movCounter,serial);
+    if(savedQty) saved.push({itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',qty:savedQty,remaining:rxItemTotalStock(item),serial:serial});
+  }
+  if(saved.length){ try{ save(); renderAll(); }catch(e){} }
+  try{ await syncToSheets(); }catch(e){}
+  return {saved:saved,failed:failed,docNo:req.docNo};
+}
+
+function rxIssueSummaryHtml(out){
   let html='';
-  if(savedNames.length){
-    html+=`<div class="alert alert-blue">✅ تم تسجيل ${savedNames.length} صنف بنجاح:<br>${savedNames.map(n=>'• '+n).join('<br>')}</div>`;
+  if(out.saved.length){
+    html+=`<div class="alert alert-blue" style="margin:0">✅ تم صرف ${out.saved.length} صنف — إذن ${rxEsc(out.docNo)}<div style="margin-top:8px;display:grid;gap:6px">`+
+      out.saved.map(s=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px dashed rgba(37,99,235,.3);padding-top:6px"><span>• ${rxEsc(s.itemName)} <span style="opacity:.7">(#${s.serial})</span></span><span style="white-space:nowrap">اتصرف <b>${s.qty.toLocaleString()}</b> ${rxEsc(s.unit)} — الرصيد الباقي <b style="color:var(--teal)">${s.remaining.toLocaleString()}</b> ${rxEsc(s.unit)}</span></div>`).join('')+
+      `</div></div>`;
   }
-  if(blocked.length){
-    html+=`<div class="alert alert-amber" style="margin-top:8px">⚠️ ${blocked.length} صنف موقوف بسبب نقص الرصيد:<br>${blocked.map(b=>`• ${rxEsc(b.item.name)}: ${rxEsc(b.reason)}`).join('<br>')}</div>`;
+  if(out.failed.length){
+    html+=`<div class="alert alert-red" style="margin-top:8px">❌ فشل حفظ ${out.failed.length} حركة (لم يتغير رصيدها):<br>${out.failed.map(f=>'• '+rxEsc(f.itemName)+': '+rxEsc(f.error)).join('<br>')}</div>`;
   }
-  if(failed.length){
-    html+=`<div class="alert alert-red" style="margin-top:8px">❌ فشل حفظ ${failed.length} حركة (لم يتغير رصيدها):<br>${failed.map(f=>'• '+f).join('<br>')}</div>`;
+  return html;
+}
+
+function rxInboundSummaryHtml(out){
+  let html='';
+  if(out.saved.length){
+    html+=`<div class="alert alert-blue" style="margin:0">✅ تم تسجيل وارد ${out.saved.length} صنف — فاتورة ${rxEsc(out.docNo)}<div style="margin-top:8px;display:grid;gap:6px">`+
+      out.saved.map(s=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px dashed rgba(37,99,235,.3);padding-top:6px"><span>• ${rxEsc(s.itemName)} <span style="opacity:.7">(#${s.serial})</span></span><span style="white-space:nowrap">+<b>${s.qty.toLocaleString()}</b> ${rxEsc(s.unit)} — الرصيد بعد الوارد <b style="color:var(--teal)">${s.remaining.toLocaleString()}</b> ${rxEsc(s.unit)}</span></div>`).join('')+
+      `</div></div>`;
   }
-  summaryEl.innerHTML=html;
+  if(out.failed.length){
+    html+=`<div class="alert alert-red" style="margin-top:8px">❌ فشل حفظ ${out.failed.length} حركة (لم يتغير رصيدها):<br>${out.failed.map(f=>'• '+rxEsc(f.itemName)+': '+rxEsc(f.error)).join('<br>')}</div>`;
+  }
+  return html;
+}
+
+// كل الطلب يتوقف أو كله يتنفذ — مفيش تنفيذ جزئي
+async function rxSubmitIssueRequest(req,opts){
+  opts=opts||{};
+  const alertEl=document.getElementById('movFormAlert');
+  const check=await rxValidateIssueRequest(req);
+  if(!check.ok){
+    // لو بيعدّل طلب معلق موجود: نحدّثه هو، مش نضيف طلب جديد
+    let pend=null;
+    if(opts.pendingId){
+      const ex=pendingMoves.find(function(x){ return x.id===opts.pendingId; });
+      if(ex){ ex.req=req; ex.blocked=check.blocked; ex.tries=(ex.tries||1)+1; rxPendingPersist(); pend=ex; }
+    }
+    if(!pend) pend=rxPendingAdd(req,check.blocked);
+    const lines=check.blocked.map(function(b){ return '• '+rxEsc(b.itemName)+': '+rxEsc(b.reason); }).join('<br>');
+    alertEl.innerHTML=`<div class="alert alert-amber">⚠️ الإذن <b>لم يُنفَّذ</b> — ${check.blocked.length} صنف رصيده أقل من المطلوب:<br>${lines}<br><br>مافيش أي صنف اتصرف ولا اتخصم من أي رصيد. الطلب كله بتفاصيله اتحفظ في <b>«الحركات المعلقة»</b> برقم ${rxEsc(pend.no)} — راجعه من صفحة سجل الحركات بعد ما تعدّل الرصيد.</div>`;
+    try{ renderPending(); }catch(e){}
+    return {blocked:true,pending:pend};
+  }
+  const out=await rxExecuteIssue(req);
+  const html=rxIssueSummaryHtml(out);
+  const summaryEl=document.getElementById('bulkSummary');
+  if(opts.pendingId) rxPendingRemove(opts.pendingId,true);
+  clearBulkForm(true);
+  if(summaryEl){ summaryEl.innerHTML=html; summaryEl.style.display='block'; }
   alertEl.innerHTML='';
-  if(!blocked.length&&!failed.length) setTimeout(()=>{clearBulkForm();},2500);
-  await syncToSheets();
+  return {blocked:false,out:out};
+}
+
+async function rxSubmitInboundRequest(req){
+  const out=await rxExecuteBulkInbound(req);
+  const html=rxInboundSummaryHtml(out);
+  const summaryEl=document.getElementById('bulkSummary');
+  clearBulkForm(true);
+  if(summaryEl){ summaryEl.innerHTML=html; summaryEl.style.display='block'; }
+  document.getElementById('movFormAlert').innerHTML='';
+  return {blocked:false,out:out};
+}
+
+async function saveBulkOrder(){
+  if(movBusy) return;
+  movBusy=true; setBtnBusy('saveBulkOrder()',true);
+  const alertEl=document.getElementById('movFormAlert');
+  try{
+    const req=rxBulkReadRequest();
+    if(!req) return;
+    if(req.kind==='وارد') await rxSubmitInboundRequest(req);
+    else await rxSubmitIssueRequest(req,{pendingId:editingPendingId||''});
+  }catch(e){
+    if(alertEl) alertEl.innerHTML=`<div class="alert alert-red">❌ ${rxEsc((e&&e.message)||e)}</div>`;
+  }finally{ movBusy=false; setBtnBusy('saveBulkOrder()',false); }
+}
+
+// ═══════════════════ سلة الحركات المعلقة ═══════════════════
+// الإذن اللي بيتوقف بسبب نقص رصيد بيتحفظ هنا كامل بتفاصيله، من غير أي خصم من أي رصيد،
+// لحد ما يراجع الرصيد ويعيد المحاولة أو يعدّل الأصناف.
+let pendingMoves=[];
+const RX_PENDING_KEY='rx_pending_moves';
+let editingPendingId='';
+
+function rxPendingLoad(){
+  try{
+    const v=JSON.parse(localStorage.getItem(RX_PENDING_KEY)||'[]');
+    pendingMoves=Array.isArray(v)?v.filter(function(x){ return x&&x.id&&x.req; }):[];
+  }catch(e){ pendingMoves=[]; }
+  return pendingMoves;
+}
+function rxPendingPersist(){
+  try{ localStorage.setItem(RX_PENDING_KEY,JSON.stringify(pendingMoves)); }catch(e){}
+  try{ sbUpsert('app_settings',[{key:'pending_moves',value:JSON.stringify(pendingMoves)}]); }catch(e){}
+}
+function rxPendingNextNo(){
+  let mx=0;
+  pendingMoves.forEach(function(p){ const n=parseInt(String(p.no||'').replace(/\D/g,''),10)||0; if(n>mx) mx=n; });
+  return String(mx+1).padStart(3,'0');
+}
+function rxPendingAdd(req,blocked){
+  const p={id:'pend_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),no:rxPendingNextNo(),createdAt:new Date().toISOString(),req:req,blocked:blocked||[],tries:1};
+  pendingMoves.unshift(p);
+  // نفس الإذن معلق بالفعل؟ نحتفظ بالجديد ونشيل القديم عشان مفيش تكرار
+  pendingMoves=pendingMoves.filter(function(x,i){ return i===0 || !(x.req&&x.req.docNo===req.docNo&&x.req.party===req.party&&x.req.date===req.date&&x.req.kind===req.kind); });
+  rxPendingPersist();
+  return p;
+}
+function rxPendingRemove(id,silent){
+  pendingMoves=pendingMoves.filter(function(x){ return x.id!==id; });
+  rxPendingPersist();
+  if(!silent){ try{ renderPending(); }catch(e){} }
+}
+function rxPendingDelete(id){
+  const p=pendingMoves.find(function(x){ return x.id===id; });
+  if(!p) return;
+  if(!confirm('حذف الإذن المعلق رقم '+p.no+' نهائياً؟\nالطلب هيضيع من السلة.')) return;
+  rxPendingRemove(id);
+}
+async function sbLoadPending(){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/app_settings?select=value&key=eq.pending_moves',{headers:sbHeaders()});
+    if(!r.ok) return;
+    const d=await r.json();
+    if(!d.length||!d[0].value) return;
+    const remote=JSON.parse(d[0].value);
+    if(!Array.isArray(remote)) return;
+    const seen={}; pendingMoves.forEach(function(x){ seen[x.id]=1; });
+    remote.forEach(function(x){ if(x&&x.id&&x.req&&!seen[x.id]) pendingMoves.push(x); });
+    pendingMoves.sort(function(a,b){ return String(b.createdAt||'').localeCompare(String(a.createdAt||'')); });
+    try{ localStorage.setItem(RX_PENDING_KEY,JSON.stringify(pendingMoves)); }catch(e){}
+  }catch(e){}
+}
+
+let _pendingMsg='';
+function rxPendingSetMsg(html){ _pendingMsg=html||''; try{ renderPending(); }catch(e){} }
+function renderPending(){
+  const card=document.getElementById('pendingCard');
+  if(!card) return;
+  const list=document.getElementById('pendingList');
+  const msgEl=document.getElementById('pendingMsg');
+  const n=pendingMoves.length;
+  if(msgEl){
+    if(_pendingMsg){ msgEl.style.display='block'; msgEl.style.padding='12px 14px'; msgEl.innerHTML=_pendingMsg; }
+    else { msgEl.style.display='none'; msgEl.innerHTML=''; }
+  }
+  card.style.display=(n||_pendingMsg)?'block':'none';
+  const cnt=document.getElementById('pendingCount');
+  if(cnt) cnt.textContent=n?('('+n+')'):'';
+  if(!n){ if(list) list.innerHTML=''; return; }
+  if(!list) return;
+  list.innerHTML=pendingMoves.map(function(p){
+    const r=p.req||{};
+    const rows=(r.items||[]).map(function(it){
+      const parts=(it.parts||[]).map(function(x){ return (x.expiry?x.expiry:'بدون تاريخ')+' × '+x.qty; }).join(' + ');
+      const b=(p.blocked||[]).find(function(x){ return x.itemId===it.itemId; });
+      return `<tr><td style="padding:6px 8px;border-bottom:1px solid var(--border)">${rxEsc(it.itemName)}</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;direction:ltr">${rxEsc(parts)}</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);color:var(--amber)">${b?rxEsc(b.reason):'—'}</td></tr>`;
+    }).join('');
+    const isIn=(r.kind==='وارد');
+    return `<div style="padding:12px 14px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
+        <div style="font-size:12.5px;line-height:1.8">
+          <b style="color:var(--amber)">${isIn?'فاتورة':'إذن'} معلق #${rxEsc(p.no)}</b> · رقم ${rxEsc(r.docNo||'—')} · ${rxEsc(r.party||'—')}
+          <div style="color:var(--text2);font-size:11.5px">${rxEsc(r.date||'')} · المسؤول ${rxEsc(r.staffName||'—')} · ${(r.items||[]).length} صنف · اتحفظ ${rxEsc(new Date(p.createdAt||Date.now()).toLocaleString('ar-EG'))}${r.notes?' · '+rxEsc(r.notes):''}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="rxPendingEdit('${p.id}')" title="افتح الطلب في الفورم وعدّل الأصناف أو الكميات">✏️ تعديل</button>
+          <button class="btn btn-teal btn-sm" onclick="rxPendingRetry('${p.id}')" title="يعيد فحص الرصيد وينفّذ لو بقى مظبوط">🔁 إعادة المحاولة</button>
+          <button class="btn btn-icon btn-sm" onclick="rxPendingDelete('${p.id}')" title="حذف الطلب" style="background:var(--red-dim);color:var(--red);border:1px solid rgba(248,81,73,0.3)">🗑</button>
+        </div>
+      </div>
+      <div class="tbl-wrap" style="margin-top:8px">
+        <table style="font-size:12px"><thead><tr><th style="padding:6px 8px">الصنف</th><th style="padding:6px 8px">المطلوب</th><th style="padding:6px 8px">سبب الوقف</th></tr></thead><tbody>${rows}</tbody></table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// إعادة المحاولة: يعيد فحص الرصيد الحالي وينفّذ الطلب كله لو بقى سليم
+async function rxPendingRetry(id){
+  const p=pendingMoves.find(function(x){ return x.id===id; });
+  if(!p||movBusy) return;
+  movBusy=true;
+  try{
+    if(p.req.kind==='وارد'){
+      const res=await rxSubmitInboundRequest(p.req);
+      rxPendingRemove(id,true);
+      rxPendingSetMsg(rxInboundSummaryHtml(res.out));
+    }
+    else{
+      const check=await rxValidateIssueRequest(p.req);
+      if(!check.ok){
+        p.blocked=check.blocked; p.tries=(p.tries||1)+1; rxPendingPersist();
+        const lines=check.blocked.map(function(b){ return '• '+rxEsc(b.itemName)+': '+rxEsc(b.reason); }).join('<br>');
+        rxPendingSetMsg(`<div class="alert alert-amber" style="margin:0">⚠️ لسه فيه نقص — الطلب فضل معلق:<br>${lines}</div>`);
+        gotoPage('movements');
+        return;
+      }
+      const res=await rxSubmitIssueRequest(p.req,{pendingId:id});
+      rxPendingSetMsg(rxIssueSummaryHtml(res.out));
+    }
+    gotoPage('movements');
+  }catch(e){
+    alert('❌ '+((e&&e.message)||e));
+  }finally{ movBusy=false; }
+}
+
+// تعديل: نفتح الطلب في فورم الإذن بكل أصنافه وكمياته
+function rxPendingEdit(id){
+  const p=pendingMoves.find(function(x){ return x.id===id; });
+  if(!p) return;
+  const r=p.req;
+  editingPendingId=id;
+  gotoPage('add-movement');
+  const typeEl=document.getElementById('fMovType');
+  typeEl.value=(r.kind==='وارد')?'وارد-فاتورة':'صرف-إذن-كامل';
+  onMovTypeChange();
+  document.getElementById('boDoc').value=r.docNo||'';
+  document.getElementById('boParty').value=r.party||'';
+  document.getElementById('boStaff').value=r.staffId||'';
+  document.getElementById('boDate').value=r.date||new Date().toISOString().split('T')[0];
+  document.getElementById('boNotes').value=r.notes||'';
+  try{ fillBulkPartyDropdown(); }catch(e){}
+  const cont=document.getElementById('bulkRowsContainer');
+  cont.innerHTML='';
+  (r.items||[]).forEach(function(it){
+    addBulkRow();
+    const row=cont.lastElementChild;
+    row.querySelector('.bulk-item-sel').value=it.itemId;
+    onBulkItemChange(row.querySelector('.bulk-item-sel'));
+    const parts=it.parts||[];
+    const batchEls=[...row.querySelectorAll('.bulk-batch')];
+    parts.forEach(function(pt,i){
+      let b=batchEls[i];
+      if(!b){ addBulkBatchRow(row.querySelector('button[onclick="addBulkBatchRow(this)"]')); b=row.querySelectorAll('.bulk-batch')[i]; }
+      if(!b) return;
+      const dateInp=b.querySelector('.bulk-exp-inp');
+      const sel=b.querySelector('.bulk-exp-sel');
+      if(dateInp) dateInp.value=pt.expiry||'';
+      else if(sel){ sel.value=pt.expiry?pt.expiry:'__NONE__'; if(!sel.value) sel.value='__NONE__'; }
+      b.querySelector('.bulk-qty-inp').value=pt.qty;
+    });
+  });
+  document.getElementById('movFormAlert').innerHTML=`<div class="alert alert-blue">✏️ بتعدّل الطلب المعلق #${rxEsc(p.no)} — أول ما تحفظ بنجاح هيطلع من السلة.</div>`;
+  const sum=document.getElementById('bulkSummary'); if(sum){ sum.style.display='none'; sum.innerHTML=''; }
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function fillExpirySelect(itemId){
@@ -4137,7 +4503,14 @@ function fillExpirySelect(itemId){
     });
 
   if(sel.options.length<=1){
-    sel.innerHTML='<option value="">لا يوجد رصيد متاح</option>';
+    // مفيش دفعات في سجل الحركات بس فيه رصيد فعلي: بنعرض الرصيد كدفعة بدون تاريخ
+    // بدل ما نقول «لا يوجد رصيد متاح» على صنف رصيده موجود.
+    const _tot=Math.max(0,Number(item&&item.stock)||0);
+    if(_tot>0){
+      sel.innerHTML='<option value="__nodate__" data-stock="'+_tot+'">بدون تاريخ صلاحية — رصيد: '+_tot.toLocaleString()+'</option>';
+    } else {
+      sel.innerHTML='<option value="">لا يوجد رصيد متاح</option>';
+    }
   }
 
   // عرض رصيد الدفعة المختارة
@@ -4165,11 +4538,16 @@ function showStockHint(){
 
 function clearMovForm(){
   ['fMovItem','fMovQty','fMovDoc','fMovParty','fMovNotes','fMovExpiry'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  const stf=document.getElementById('fMovStaff'); if(stf) stf.selectedIndex=0;
   const esel=document.getElementById('fMovExpirySelect');if(esel)esel.selectedIndex=0;
   const oi=document.getElementById('fMovPartyOther');if(oi)oi.value='';
   const ow=document.getElementById('fMovPartyOtherWrap');if(ow)ow.style.display='none';
   document.getElementById('fMovDate').value=new Date().toISOString().split('T')[0];
   document.getElementById('stockHint').style.display='none';
+  // القائمة الظاهرة للجهة/الشركة كانت بتفضل شايلة الاسم القديم بعد الحفظ، والخانة المخفية
+  // بتتفضّى — فالفورم يبان مليان والاسم مش متسجل، والحركة التانية تترفض من غير ما يبان ليه.
+  const psel=document.getElementById('fMovPartySelect');
+  if(psel){ try{ fillPartyDropdown(); }catch(e){} psel.value=''; }
   document.getElementById('movFormAlert').innerHTML='';
 }
 
@@ -6272,9 +6650,13 @@ function fillPartyDropdown(){
   addOpt.style.fontWeight = '700';
   sel.appendChild(addOpt);
 
-  // استعادة القيمة السابقة لو موجودة
+  // استعادة القيمة السابقة لو موجودة، وإلا نمسح القائمة والخانة المخفية مع بعض
   if(currentVal && parties.includes(currentVal)){
     sel.value = currentVal;
+  } else {
+    sel.value = '';
+    const inp=document.getElementById('fMovParty');
+    if(inp && currentVal && !parties.includes(currentVal) && currentVal!=='أخرى' && String(currentVal).indexOf('أخرى')!==0) inp.value='';
   }
 }
 
@@ -6283,7 +6665,8 @@ function fillBulkPartyDropdown(){
   const partyField = document.getElementById('boPartyWrap');
   if(!partyField) return;
 
-  const parties = getPartyList('صرف');
+  const ptype = rxBulkIsInbound() ? 'وارد' : 'صرف';
+  const parties = getPartyList(ptype);
   const currentVal = document.getElementById('boParty').value;
 
   let sel = document.getElementById('boPartySelect');
@@ -6295,10 +6678,11 @@ function fillBulkPartyDropdown(){
     sel.onchange = function(){
       const otherWrap = document.getElementById('boPartyOtherWrap');
       if(this.value === '__add_new__'){
-        const newParty = prompt('أدخل اسم الجهة الجديدة:');
+        const newParty = prompt(ptype==='صرف'?'أدخل اسم الجهة الجديدة:':'أدخل اسم الشركة الجديدة:');
         if(newParty && newParty.trim()){
-          if(!customParties.out.includes(newParty.trim())){
-            customParties.out.push(newParty.trim());
+          const ckey = ptype==='صرف'?'out':'in';
+          if(!customParties[ckey].includes(newParty.trim())){
+            customParties[ckey].push(newParty.trim());
             saveCustomParties();
           }
           document.getElementById('boParty').value = newParty.trim();
@@ -6314,8 +6698,8 @@ function fillBulkPartyDropdown(){
           otherWrap.style.display='block';
           const lbl=document.getElementById('boPartyOtherLabel');
           const inp2=document.getElementById('boPartyOther');
-          if(lbl) lbl.textContent='تفاصيل (سلفة لـ / تصليح خطأ...)';
-          if(inp2) inp2.placeholder='مثال: سلفة إلى م. الباطنة التخصصي';
+          if(ptype==='صرف'){ if(lbl) lbl.textContent='تفاصيل (سلفة لـ / تصليح خطأ...)'; if(inp2) inp2.placeholder='مثال: سلفة إلى م. الباطنة التخصصي'; }
+          else { if(lbl) lbl.textContent='تفاصيل (عمليات التاني / مصدر آخر...)'; if(inp2) inp2.placeholder='مثال: عمليات التاني / مورد آخر'; }
         }
       } else {
         document.getElementById('boParty').value = this.value;
@@ -6326,7 +6710,7 @@ function fillBulkPartyDropdown(){
     inp.parentNode.insertBefore(sel, inp);
   }
 
-  const label = '— اختر الجهة / الدور —';
+  const label = ptype==='صرف' ? '— اختر الجهة / الدور —' : '— اختر الشركة المورِّدة —';
   sel.innerHTML = `<option value="">${label}</option>`;
   parties.forEach(function(p){
     const opt = document.createElement('option');
@@ -6341,13 +6725,15 @@ function fillBulkPartyDropdown(){
 
   const addOpt = document.createElement('option');
   addOpt.value = '__add_new__';
-  addOpt.textContent = '+ إضافة جهة جديدة...';
+  addOpt.textContent = ptype==='صرف' ? '+ إضافة جهة جديدة...' : '+ إضافة شركة جديدة...';
   addOpt.style.color = 'var(--teal)';
   addOpt.style.fontWeight = '700';
   sel.appendChild(addOpt);
 
   if(currentVal && parties.includes(currentVal)){
     sel.value = currentVal;
+  } else if(!currentVal){
+    sel.value = '';
   }
 }
 
@@ -8032,9 +8418,7 @@ document.addEventListener('click',function(ev){ var p=document.getElementById('b
   new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType!==1) return; if(n.tagName==='TABLE') fix(n); if(n.querySelectorAll) n.querySelectorAll('table').forEach(fix); }); }); }).observe(document.documentElement,{childList:true,subtree:true});
   document.querySelectorAll('table').forEach(fix);
 })();
-var _st=document.createElement('style'); _st.textContent='.dx thead th{background:#EAF2FF;color:#0F2340;padding:8px 8px;font-size:12px;font-weight:800;border-bottom:1px solid #D6E4F8;text-align:right;white-space:nowrap}.dx td{height:auto;padding:8px 8px;line-height:1.5}.dx table{table-layout:auto}.tw{overflow-x:auto}.bell-panel{max-height:78vh;overflow-y:auto}html.night .dx thead th{background:#1A2E4A;color:#B9CAE2}@media(max-width:600px){#imList table.dxt th:nth-child(5),#imList table.dxt td:nth-child(5){display:none!important}#imList table.dxt th,#imList table.dxt td{padding:9px 4px!important;font-size:11.5px!important}}'; document.head.appendChild(_st);
-var _s5=document.createElement('style'); _s5.textContent='#dxTbls .tw table{display:table!important;table-layout:fixed!important;width:100%!important;border-collapse:collapse!important}#dxTbls .tw thead{display:table-header-group!important}#dxTbls .tw tbody{display:table-row-group!important}#dxTbls .tw tr{display:table-row!important}#dxTbls .tw th,#dxTbls .tw td{display:table-cell!important;box-sizing:border-box;vertical-align:middle!important;text-align:center!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px 6px!important;position:static!important;float:none!important;margin:0!important}#dxTbls .tw th:first-child,#dxTbls .tw td:first-child{text-align:right!important;width:34%;white-space:normal}#dxTbls .tw th:nth-child(2),#dxTbls .tw th:nth-child(3){width:15%}#dxTbls .tw th:nth-child(4){width:16%}#dxTbls .tw th:nth-child(5){width:20%}#dxTbls .sb{display:inline-block;margin:0 auto}#dxTbls .tw{overflow-x:auto}'; document.head.appendChild(_s5);
-
+var _st=document.createElement('style'); _st.textContent='.dx thead th{background:#EAF2FF;color:#0F2340;padding:8px 8px;font-size:12px;font-weight:800;border-bottom:1px solid #D6E4F8;text-align:right;white-space:nowrap}.dx td{height:auto;padding:8px 8px;line-height:1.5}.dx table{table-layout:auto}.tw{overflow-x:auto}.dx .tbls{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;min-width:0}.dx .tbls>*{min-width:0}.dx .tbls .tw{min-width:0;overflow-x:auto}.dx .tbls table{min-width:100%;border-collapse:separate;border-spacing:0}.dx .tbls th+th,.dx .tbls td+td{border-right:1px solid rgba(100,116,139,.16)}.dx .tbls td:first-child,.dx .tbls th:first-child{white-space:normal;word-break:break-word;min-width:96px;max-width:190px}.dx .tbls td:last-child,.dx .tbls th:last-child{padding-right:10px}.bell-panel{max-height:78vh;overflow-y:auto}html.night .dx thead th{background:#1A2E4A;color:#B9CAE2}@media(max-width:600px){.dx .tbls th:nth-child(4),.dx .tbls td:nth-child(4){display:none!important}#imList table.dxt th:nth-child(5),#imList table.dxt td:nth-child(5){display:none!important}#imList table.dxt th,#imList table.dxt td{padding:9px 4px!important;font-size:11.5px!important}}'; document.head.appendChild(_st);
 </script>
 </body>
 </html>
