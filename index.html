@@ -390,7 +390,8 @@ tbody tr:last-child td{border-bottom:none}
 .dx .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
 .dx .k{border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px;border:1px solid #fff;box-shadow:0 8px 24px rgba(16,36,61,.07);min-width:0}
 .dx .k .ic{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;color:#fff;flex:none;font-size:24px}
-.dx .k .b{flex:1;min-width:0}.dx .k .b>span{font-size:13px;color:#475569;font-weight:700;display:block}
+.dx .k .b{flex:1;min-width:0}.dx .k .b>span{font-size:13px;color:#475569;font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dx .k .b strong{font-variant-numeric:tabular-nums}
 .dx .k .b strong{display:block;font-size:30px;font-weight:900;line-height:1.2}
 .dx .k .b strong small{font-size:14px;font-weight:700;margin-right:5px}
 .dx .tr{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:9px}
@@ -404,15 +405,31 @@ tbody tr:last-child td{border-bottom:none}
 .dx .p h3{font-size:15px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .dx .p h3:before{content:"";width:5px;height:16px;border-radius:3px;background:linear-gradient(180deg,#06B6D4,#2563EB)}
 .dx .donut{display:flex;align-items:center;gap:14px}
-.dx .dl{flex:1}.dx .dl div{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;font-weight:700}
+.dx .dl{flex:1;min-width:0}.dx .dl div{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;font-weight:700;min-width:0}
+.dx .dl div>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dx .dl em{flex:none;padding-inline-start:8px}
 .dx .dl i{width:12px;height:12px;border-radius:4px;flex:none}.dx .dl em{font-style:normal;margin-right:auto;font-weight:800;padding-right:12px}
 .dx .dl small{display:block;font-size:11.5px;color:var(--text2);font-weight:600}
 .dx .bar{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12.5px;font-weight:700}
 .dx .bar .nm{width:140px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dx .bar .tk{flex:1;height:15px;background:#eaf0fb;border-radius:9px;overflow:hidden}.dx .bar .tk i{display:block;height:100%;border-radius:9px;background:linear-gradient(270deg,#2563EB,#06B6D4)}
 .dx .bar b{width:60px;flex:none;text-align:left;font-weight:900}
-.dx .al{display:flex;align-items:center;gap:9px;padding:4px 11px;border-radius:10px;margin-bottom:4px;font-size:12.5px;font-weight:700}
+.dx .al{display:flex;align-items:center;gap:10px;padding:4px 11px;border-radius:10px;margin-bottom:4px;font-size:12.5px;font-weight:700;min-width:0}
 .dx .al em{margin-right:auto;font-style:normal;font-size:12px;font-weight:800;white-space:nowrap}
+.dx .al-ic{flex:none;line-height:1}
+.dx .al-nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dx .al-val{flex:none;display:flex;align-items:center;gap:6px;white-space:nowrap;margin-inline-start:auto;padding-inline-start:9px;border-inline-start:1px solid rgba(16,36,61,.22)}
+.dx .al-num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.ltrnum{direction:ltr;unicode-bidi:bidi-override;display:inline-block}
+.dx .al-chip{font-size:11.5px;font-weight:900;padding:1px 8px;border-radius:7px;background:rgba(255,255,255,.85);line-height:1.7;font-variant-numeric:tabular-nums}
+.dx .al.z .al-chip{color:#b91c1c;border:1px solid rgba(185,28,28,.4)}
+.dx .al.w .al-chip{color:#b45309;border:1px solid rgba(180,83,9,.4)}
+.dx .al-unit{font-size:11px;font-weight:700;opacity:.85}
+.dx .al-min{font-size:11.5px;font-weight:700;opacity:.9}
+html.night .dx .al-val{border-inline-start-color:rgba(255,255,255,.22)}
+html.night .dx .al-chip{background:rgba(9,20,34,.55);border-color:rgba(255,255,255,.22)}
+html.night .dx .al.z .al-chip{color:#FCA5A5;border-color:rgba(248,113,113,.5)}
+html.night .dx .al.w .al-chip{color:#FCD34D;border-color:rgba(251,191,36,.5)}
 .dx .al.z{background:#fee2e2;color:#b91c1c}.dx .al.w{background:#fff4e0;color:#b45309}
 .dx .tbls{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .dx table{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -3404,7 +3421,7 @@ function movPaint(){
       <td style="color:var(--text2);font-size:11px">${m.serial}</td>
       <td><span class="badge ${badgeColor}">${isOut?'📤 صرف':'📥 وارد'}</span></td>
       <td style="font-weight:600">${rxEsc(m.itemName)}</td>
-      <td style="font-weight:700;color:${isOut?'var(--red)':'var(--teal)'}">${isOut?'−':'+'}${m.qty.toLocaleString()}</td>
+      <td style="font-weight:700;color:${isOut?'var(--red)':'var(--teal)'}"><bdi dir="ltr">${isOut?'−':'+'}${m.qty.toLocaleString()}</bdi></td>
       <td style="font-size:11px;color:var(--text2)">${rxEsc(m.docNo||'—')}</td>
       <td style="font-size:12px">${rxEsc(m.party||'—')}</td>
       <td style="font-size:12px;color:var(--text2)">${rxEsc(m.staffName||'—')}</td>
@@ -3427,7 +3444,7 @@ function movRenderPager(total,pages,from){
   const to=Math.min(from+RX_MOV_PAGE,total);
   const b=(lbl,pg,dis)=>'<button class="btn btn-ghost btn-sm" '+(dis?'disabled style="opacity:.4;cursor:default"':'onclick="movPageGo('+pg+')"')+'>'+lbl+'</button>';
   el.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;flex-wrap:wrap">'
-    +'<div style="font-size:12px;color:var(--text2)">عرض '+(from+1).toLocaleString('en-US')+'–'+to.toLocaleString('en-US')+' من '+total.toLocaleString('en-US')+' حركة · صفحة '+(_movPage+1)+'/'+pages+'</div>'
+    +'<div style="font-size:12px;color:var(--text2)">عرض <bdi dir="ltr">'+(from+1).toLocaleString('en-US')+'–'+to.toLocaleString('en-US')+'</bdi> من '+total.toLocaleString('en-US')+' حركة · صفحة '+(_movPage+1)+'/'+pages+'</div>'
     +'<div style="display:flex;gap:6px">'+b('⏮ الأول',0,_movPage<=0)+b('◀ السابق',_movPage-1,_movPage<=0)+b('التالي ▶',_movPage+1,_movPage>=pages-1)+b('الأخير ⏭',pages-1,_movPage>=pages-1)+'</div>'
     +'</div>';
 }
@@ -3547,7 +3564,7 @@ function renderDashV2(){
   ];
   const kc={k1:['#ede9fe','#6d28d9'],k2:['#d1fae5','#047857'],k3:['#ffedd5','#c2410c'],k4:['#dbeafe','#1d4ed8']};
   refreshBell();
-  document.getElementById('dxKpis').innerHTML=kp.map(k=>'<div class="k clk '+k[0]+'" onclick="'+({k1:"dxOpen('all')",k2:"dxOpen('short')",k3:"dxOpen('below')",k4:'dxJard()'})[k[0]]+'"><div class="ic">'+k[4]+'</div><div class="b"><span>'+k[1]+'</span><strong'+(k[0]==='k4'?' style="font-size:22px;padding:4px 0"':'')+'>'+k[2]+(k[3]?'<small>'+k[3]+'</small>':'')+'</strong><span class="tr" style="background:'+kc[k[0]][0]+';color:'+kc[k[0]][1]+'">'+k[5]+'</span></div></div>').join('');
+  document.getElementById('dxKpis').innerHTML=kp.map(k=>'<div class="k clk '+k[0]+'" onclick="'+({k1:"dxOpen('all')",k2:"dxOpen('short')",k3:"dxOpen('below')",k4:'dxJard()'})[k[0]]+'"><div class="ic">'+k[4]+'</div><div class="b"><span title="'+dxEsc(k[1])+'">'+k[1]+'</span><strong'+(k[0]==='k4'?' style="font-size:22px;padding:4px 0"':'')+'>'+k[2]+(k[3]?'<small>'+k[3]+'</small>':'')+'</strong><span class="tr" title="'+dxEsc(k[5])+'" style="background:'+kc[k[0]][0]+';color:'+kc[k[0]][1]+'">'+k[5]+'</span></div></div>').join('');
   // دونات حسب التصنيف: أصناف صيدليات / أصناف أدوار
   const pal={pharm:'#2563EB',ward:'#06B6D4'};
   const gc={pharm:items.filter(i=>itemGroup(i)==='pharm').length,ward:items.filter(i=>itemGroup(i)==='ward').length};
@@ -3560,8 +3577,8 @@ function renderDashV2(){
   const top=[...items].sort((a,b)=>b.stock-a.stock).slice(0,7), mx=top.length&&top[0].stock>0?top[0].stock:1;
   document.getElementById('dxBars').innerHTML=top.length?top.map(i=>'<div class="bar clk" onclick="viewItemMov(\''+i.id+'\')"><span class="nm" title="'+dxEsc(i.name)+'">'+dxName(i.name)+'</span><div class="tk"><i style="width:'+Math.max(i.stock/mx*100,1.5)+'%"></i></div><b>'+dxN(i.stock)+'</b></div>').join(''):'<div class="none">لا توجد أصناف</div>';
   // تنبيهات
-  const al=zero.sort((a,b)=>a.page-b.page).map(i=>'<div class="al z clk" onclick="viewItemMov(\''+i.id+'\')"><span>⚠️</span><span>'+dxName(i.name)+'</span><em>نافذ · الحد '+dxN(i.minStock)+'</em></div>').join('')
-    +lowOnly.sort((a,b)=>a.stock/a.minStock-b.stock/b.minStock).map(i=>'<div class="al w clk" onclick="viewItemMov(\''+i.id+'\')"><span>ℹ️</span><span>'+dxName(i.name)+'</span><em>'+dxN(i.stock)+' من '+dxN(i.minStock)+'</em></div>').join('');
+  const al=zero.sort((a,b)=>a.page-b.page).map(i=>'<div class="al z clk" onclick="viewItemMov(\''+i.id+'\')" title="'+dxEsc(i.name)+'"><span class="al-ic">⚠️</span><span class="al-nm">'+dxName(i.name)+'</span><span class="al-val"><b class="al-chip">نافذ</b><span class="al-min">الحد الأدنى '+dxN(i.minStock)+'</span></span></div>').join('')
+    +lowOnly.sort((a,b)=>a.stock/a.minStock-b.stock/b.minStock).map(i=>'<div class="al w clk" onclick="viewItemMov(\''+i.id+'\')" title="'+dxEsc(i.name)+'"><span class="al-ic">ℹ️</span><span class="al-nm">'+dxName(i.name)+'</span><span class="al-val"><b class="al-chip al-num">'+dxN(i.stock)+' / '+dxN(i.minStock)+'</b><span class="al-unit">'+dxEsc(i.unit||'زجاجة')+'</span></span></div>').join('');
   document.getElementById('dxAlerts').innerHTML=al||'<div class="none">✅ لا توجد تنبيهات</div>';
   // جدول
   const lbl=['نافذ','تحت الحد','متاح'];
@@ -3572,6 +3589,30 @@ function renderDashV2(){
   // اختصارات
   const q=[['حركة جديدة','add-movement','➕','#e0ecff','#2563EB'],['جرد المخزن','inventory','✅','#ede9fe','#7C3AED'],['الطلبيات','orders','📦','#ffedd5','#d97706'],['التقارير','reports','📄','#d1fae5','#059669'],['تحليل الأصناف','itemAnalytics','📊','#cffafe','#0891B2'],['الموظفون','staff','👤','#fce7f3','#be185d']];
   document.getElementById('dxQa').innerHTML=q.map(x=>'<div style="background:'+x[3]+';color:'+x[4]+'" onclick="gotoPage(\''+x[1]+'\')"><b>'+x[2]+'</b><span>'+x[0]+'</span></div>').join('');
+}
+
+// كل صف فيه اسم صنف جنبه رقم: مسافة مضمونة، الاسم بيتقص بالثلاث نقط، والرقم مايلزقش فيه
+function rxTidyDash(){
+  ['#dashOut','#dashOver','#dashStale','#dashLow','#dashTopItems','#dashExpiry'].forEach(function(sel){
+    document.querySelectorAll(sel+'>div').forEach(function(row){
+      var rows=[];
+      if(getComputedStyle(row).display==='flex') rows.push(row);
+      else [].slice.call(row.children).forEach(function(ch){ if(ch.nodeType===1&&getComputedStyle(ch).display==='flex') rows.push(ch); });
+      rows.forEach(function(r){
+        r.style.minWidth='0';
+        if(!r.style.gap) r.style.gap='10px';
+        var kids=[].slice.call(r.children).filter(function(k){ return k.nodeType===1; });
+        if(kids.length<2) return;
+        var nm=kids[0], val=kids[kids.length-1];
+        if(nm.tagName==='SPAN'){
+          nm.style.minWidth='0'; nm.style.overflow='hidden'; nm.style.textOverflow='ellipsis';
+          nm.style.whiteSpace='nowrap'; nm.style.flex='1 1 auto';
+          if(!nm.getAttribute('title')) nm.setAttribute('title', nm.textContent.trim());
+        }
+        if(val!==nm){ val.style.flex='0 0 auto'; val.style.whiteSpace='nowrap'; }
+      });
+    });
+  });
 }
 
 function renderDash(){
@@ -3680,6 +3721,7 @@ function renderDash(){
 
   // ══ آخر 5 حركات ══
   const recent=[...movements].sort((a,b)=>(b.serial||0)-(a.serial||0)).slice(0,5);
+  try{ rxTidyDash(); }catch(e){}
   document.getElementById('dashRecent').innerHTML=recent.length
     ?recent.map(m=>{
         const isOut=m.type==='صرف';
@@ -3692,7 +3734,7 @@ function renderDash(){
             <div style="font-size:10px;color:var(--text2)">${rxEsc(m.party)} · ${rxEsc(m.staffName)}</div>
           </div>
           <div style="text-align:left;flex-shrink:0">
-            <div style="font-size:12px;font-weight:700;color:${isOut?'var(--red)':'var(--teal)'}">${isOut?'−':'+'}${m.qty.toLocaleString()}</div>
+            <div style="font-size:12px;font-weight:700;color:${isOut?'var(--red)':'var(--teal)'}"><bdi dir="ltr">${isOut?'−':'+'}${m.qty.toLocaleString()}</bdi></div>
             <div style="font-size:10px;color:var(--text3)">${agoStr}</div>
           </div>
         </div>`;}).join('')
@@ -5068,7 +5110,7 @@ function previewStockFix17to21(){
     }
     const newStock = r.item.stock - r.fix.qty;
     const warn = newStock < 0 ? ' <span style="color:var(--red)">(سيصبح سالباً ⚠️)</span>' : '';
-    return `<div><strong>${rxEsc(r.item.name)}</strong>: ${r.item.stock.toLocaleString()} − ${r.fix.qty.toLocaleString()} = <strong>${newStock.toLocaleString()}</strong>${warn}</div>`;
+    return `<div><strong>${rxEsc(r.item.name)}</strong>: <span class="ltrnum">${r.item.stock.toLocaleString()} − ${r.fix.qty.toLocaleString()} = <strong>${newStock.toLocaleString()}</strong></span>${warn}</div>`;
   });
   document.getElementById('stockFixPreview').innerHTML = rows.join('');
   document.getElementById('stockFixMsg').textContent = '';
@@ -5114,7 +5156,7 @@ function viewItemMov(itemId){
   const _sy=(itemSyncs[itemId]||[])[0];
   document.getElementById('imList').innerHTML=movs.length?'<div class="tw" style="overflow-x:auto"><table class="dxt"><thead><tr><th>#</th><th>النوع</th><th>الجهة</th><th>إذن/فاتورة</th><th>المسؤول</th><th>التاريخ</th><th>الكمية</th></tr></thead><tbody>'+movs.map(m=>{
     var tag=_sy?(m.id===_sy.lastMovId?' <span class="badge badge-green">✅ آخر حركة مزامَنة</span>':(movTime(m)>syncRefTime(_sy)?' <span class="badge badge-amber">بعد المزامنة</span>':'')):'';
-    return '<tr><td>'+rxEsc(m.serial)+'</td><td>'+(m.type==='صرف'?'📤 ':'📥 ')+rxEsc(m.type)+'</td><td>'+rxEsc(m.party)+tag+(m.notes?'<div style="font-size:11px;color:var(--text2);white-space:normal">'+rxEsc(m.notes)+'</div>':'')+'</td><td>'+rxEsc(m.docNo)+'</td><td>'+rxEsc(m.staffName)+'</td><td>'+fmt(m.date)+'</td><td class="n mov-qty '+m.type+'" style="font-weight:800">'+(m.type==='صرف'?'−':'+')+m.qty.toLocaleString()+'</td></tr>';}).join('')+'</tbody></table></div>':`<div class="empty"><div class="empty-icon">📋</div>لا توجد حركات</div>`;
+    return '<tr><td>'+rxEsc(m.serial)+'</td><td>'+(m.type==='صرف'?'📤 ':'📥 ')+rxEsc(m.type)+'</td><td>'+rxEsc(m.party)+tag+(m.notes?'<div style="font-size:11px;color:var(--text2);white-space:normal">'+rxEsc(m.notes)+'</div>':'')+'</td><td>'+rxEsc(m.docNo)+'</td><td>'+rxEsc(m.staffName)+'</td><td>'+fmt(m.date)+'</td><td class="n mov-qty '+m.type+'" style="font-weight:800"><bdi dir="ltr">'+(m.type==='صرف'?'−':'+')+m.qty.toLocaleString()+'</bdi></td></tr>';}).join('')+'</tbody></table></div>':`<div class="empty"><div class="empty-icon">📋</div>لا توجد حركات</div>`;
   openModal('itemMovModal');
 }
 
