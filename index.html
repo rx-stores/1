@@ -420,6 +420,44 @@ tbody tr:last-child td{border-bottom:none}
 .dx .al-nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dx .al-val{flex:none;display:flex;align-items:center;gap:6px;white-space:nowrap;margin-inline-start:auto;padding-inline-start:9px;border-inline-start:1px solid rgba(16,36,61,.22)}
 .dx .al-num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+/* جدول المخزون: أعمدة ثابتة، سطر واحد لكل صف، الاسم بيتقص بالثلاث نقط */
+.dx .tbls{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+.dx .tbls.dxt-1{grid-template-columns:minmax(0,1fr)}
+.dx .tbls.dxt-2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dx .tbls .tw{min-width:0;overflow:hidden}
+.dx .tw table.dxit{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;min-width:0!important;max-width:100%}
+.dx table.dxit col.c-nm{width:auto}
+.dx table.dxit col.c-st{width:54px}
+.dx table.dxit col.c-mn{width:62px}
+.dx table.dxit col.c-un{width:50px}
+.dx table.dxit col.c-sb{width:82px}
+.dx table.dxit thead th{background:#EAF2FF;color:#0F2340;font-size:11.5px;font-weight:800;text-align:right;
+  padding:7px 8px;border-bottom:1px solid #D6E4F8;white-space:normal;line-height:1.35;vertical-align:middle;overflow:hidden}
+.dx table.dxit thead th:first-child{border-top-right-radius:10px}
+.dx table.dxit thead th:last-child{border-top-left-radius:10px}
+.dx table.dxit tbody td{height:30px;padding:0 8px;line-height:30px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-weight:600;border-bottom:1px solid #edf1f9;vertical-align:middle}
+.dx table.dxit tbody tr{height:30px}
+.dx table.dxit td.nm{text-align:right}
+.dx table.dxit td.n{font-weight:800;font-variant-numeric:tabular-nums}
+.dx table.dxit td.muted{color:#64748B}
+.dx table.dxit td.un{color:#334155}
+.dx table.dxit td.sb-c{text-align:center;padding:0 6px}
+.dx table.dxit .sb{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:7px;white-space:nowrap;display:inline-block;line-height:1.6;max-width:100%}
+.dx table.dxit th+th,.dx table.dxit td+td{border-right:1px solid rgba(100,116,139,.14)}
+.dx table.dxit tr.dxf{pointer-events:none}
+.dx table.dxit tr.dxf td{border-bottom-color:transparent}
+html.night .dx table.dxit thead th{background:#1A2E4A;color:#B9CAE2;border-bottom-color:#22395A}
+html.night .dx table.dxit tbody td{border-bottom-color:#1F3350}
+@media(max-width:520px){
+  .dx table.dxit thead th{font-size:10.5px;padding:6px 5px}
+  .dx table.dxit tbody td{padding:0 5px;height:28px;line-height:28px;font-size:11.5px}
+  .dx table.dxit col.c-st{width:44px}.dx table.dxit col.c-mn{width:50px}
+  .dx table.dxit col.c-un{width:38px}.dx table.dxit col.c-sb{width:62px}
+  .dx table.dxit .sb{font-size:9.5px;padding:2px 4px}
+  .dx table.dxit tbody td{font-size:11px;padding:0 4px}
+  .dx table.dxit thead th{padding:6px 4px}
+}
 .ltrnum{direction:ltr;unicode-bidi:bidi-override;display:inline-block}
 .dx .al-chip{font-size:11.5px;font-weight:900;padding:1px 8px;border-radius:7px;background:rgba(255,255,255,.85);line-height:1.7;font-variant-numeric:tabular-nums}
 .dx .al.z .al-chip{color:#b91c1c;border:1px solid rgba(185,28,28,.4)}
@@ -3580,16 +3618,64 @@ function renderDashV2(){
   const al=zero.sort((a,b)=>a.page-b.page).map(i=>'<div class="al z clk" onclick="viewItemMov(\''+i.id+'\')" title="'+dxEsc(i.name)+'"><span class="al-ic">⚠️</span><span class="al-nm">'+dxName(i.name)+'</span><span class="al-val"><b class="al-chip">نافذ</b><span class="al-min">الحد الأدنى '+dxN(i.minStock)+'</span></span></div>').join('')
     +lowOnly.sort((a,b)=>a.stock/a.minStock-b.stock/b.minStock).map(i=>'<div class="al w clk" onclick="viewItemMov(\''+i.id+'\')" title="'+dxEsc(i.name)+'"><span class="al-ic">ℹ️</span><span class="al-nm">'+dxName(i.name)+'</span><span class="al-val"><b class="al-chip al-num">'+dxN(i.stock)+' / '+dxN(i.minStock)+'</b><span class="al-unit">'+dxEsc(i.unit||'زجاجة')+'</span></span></div>').join('');
   document.getElementById('dxAlerts').innerHTML=al||'<div class="none">✅ لا توجد تنبيهات</div>';
-  // جدول
-  const lbl=['نافذ','تحت الحد','متاح'];
+  // جدول المخزون — نصّين على الشاشات الواسعة، جدول واحد لما مايوسعش
   const srt=[...items].sort((a,b)=>dxStatus(a)-dxStatus(b)||a.page-b.page);
-  const h=Math.ceil(srt.length/2);
-  const tb=a=>'<div class="tw"><table><tr><th>الصنف</th><th>الرصيد</th><th>الحد الأدنى</th><th>الوحدة</th><th>الحالة</th></tr>'+a.map(i=>{const s=dxStatus(i);return '<tr class="dxr" onclick="viewItemMov(\''+i.id+'\')"><td>'+dxName(i.name)+'</td><td class="n">'+dxN(i.stock)+'</td><td class="n" style="color:#64748B">'+dxN(i.minStock)+'</td><td>'+dxEsc(i.unit||'زجاجة')+'</td><td><span class="sb s'+s+'">'+lbl[s]+'</span></td></tr>';}).join('')+'</table></div>';
-  document.getElementById('dxTbls').innerHTML=srt.length?tb(srt.slice(0,h))+tb(srt.slice(h)):'<div class="none">لا توجد أصناف</div>';
+  dxTables(srt);
   // اختصارات
   const q=[['حركة جديدة','add-movement','➕','#e0ecff','#2563EB'],['جرد المخزن','inventory','✅','#ede9fe','#7C3AED'],['الطلبيات','orders','📦','#ffedd5','#d97706'],['التقارير','reports','📄','#d1fae5','#059669'],['تحليل الأصناف','itemAnalytics','📊','#cffafe','#0891B2'],['الموظفون','staff','👤','#fce7f3','#be185d']];
   document.getElementById('dxQa').innerHTML=q.map(x=>'<div style="background:'+x[3]+';color:'+x[4]+'" onclick="gotoPage(\''+x[1]+'\')"><b>'+x[2]+'</b><span>'+x[0]+'</span></div>').join('');
 }
+
+// ══ جدول المخزون: عمودين ثابتين لكل جدول، نصّين أو جدول واحد حسب العرض الحقيقي للكارت ══
+var _dxTblList = null, _dxTblW = 0, _dxTblT = null;
+function dxTables(list){
+  _dxTblList = list || _dxTblList || [];
+  const host = document.getElementById('dxTbls');
+  if(!host) return;
+  const list2 = _dxTblList;
+  if(!list2.length){ host.innerHTML = '<div class="none">لا توجد أصناف</div>'; return; }
+  const box = document.getElementById('dxTable') || host.parentNode;
+  const avail = Math.floor(box.clientWidth - 26); // كارت .p عنده padding 13 يمين وشمال
+  _dxTblW = avail;
+  const MIN_HALF = 360;              // أقل عرض يقدر يشيل عمود الاسم + 4 أعمدة
+  const two = avail >= (MIN_HALF * 2 + 18);
+  host.classList.toggle('dxt-2', two);
+  host.classList.toggle('dxt-1', !two);
+  const LBL = ['نافذ','تحت الحد','متاح'];
+  const head = '<colgroup><col class="c-nm"><col class="c-st"><col class="c-mn"><col class="c-un"><col class="c-sb"></colgroup>'
+    + '<thead><tr><th>الصنف</th><th>الرصيد</th><th>الحد الأدنى</th><th>الوحدة</th><th>الحالة</th></tr></thead>';
+  const row = i => {
+    const st = dxStatus(i), nm = i.name || '';
+    return '<tr class="dxr" onclick="viewItemMov(\'' + i.id + '\')">'
+      + '<td class="nm" title="' + dxEsc(nm) + '">' + dxEsc(nm) + '</td>'
+      + '<td class="n">' + dxN(i.stock) + '</td>'
+      + '<td class="n muted">' + dxN(i.minStock) + '</td>'
+      + '<td class="un" title="' + dxEsc(i.unit || 'زجاجة') + '">' + dxEsc(i.unit || 'زجاجة') + '</td>'
+      + '<td class="sb-c"><span class="sb s' + st + '">' + LBL[st] + '</span></td></tr>';
+  };
+  const fill = n => new Array(Math.max(0, n)).fill('<tr class="dxr dxf" aria-hidden="true"><td class="nm">&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
+  const tbl = rows => '<div class="tw"><table class="dxit">' + head + '<tbody>' + rows.map(row).join('') + '</tbody></table></div>';
+  if(two){
+    const half = Math.ceil(list2.length / 2);
+    const a = list2.slice(0, half), b = list2.slice(half);
+    host.innerHTML = tbl(a) + tbl(b) + '';
+    if(a.length > b.length){
+      const tw = host.querySelectorAll('.tw');
+      if(tw[1]) tw[1].querySelector('tbody').insertAdjacentHTML('beforeend', fill(a.length - b.length));
+    }
+  } else {
+    host.innerHTML = tbl(list2);
+  }
+}
+window.addEventListener('resize', function(){
+  clearTimeout(_dxTblT);
+  _dxTblT = setTimeout(function(){
+    const box = document.getElementById('dxTable');
+    if(!box || !_dxTblList || !_dxTblList.length) return;
+    const avail = Math.floor(box.clientWidth - 26);
+    if(Math.abs(avail - _dxTblW) > 24) dxTables(_dxTblList);
+  }, 160);
+});
 
 // كل صف فيه اسم صنف جنبه رقم: مسافة مضمونة، الاسم بيتقص بالثلاث نقط، والرقم مايلزقش فيه
 function rxTidyDash(){
@@ -8460,7 +8546,7 @@ document.addEventListener('click',function(ev){ var p=document.getElementById('b
   new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType!==1) return; if(n.tagName==='TABLE') fix(n); if(n.querySelectorAll) n.querySelectorAll('table').forEach(fix); }); }); }).observe(document.documentElement,{childList:true,subtree:true});
   document.querySelectorAll('table').forEach(fix);
 })();
-var _st=document.createElement('style'); _st.textContent='.dx thead th{background:#EAF2FF;color:#0F2340;padding:8px 8px;font-size:12px;font-weight:800;border-bottom:1px solid #D6E4F8;text-align:right;white-space:nowrap}.dx td{height:auto;padding:8px 8px;line-height:1.5}.dx table{table-layout:auto}.tw{overflow-x:auto}.dx .tbls{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;min-width:0}.dx .tbls>*{min-width:0}.dx .tbls .tw{min-width:0;overflow-x:auto}.dx .tbls table{min-width:100%;border-collapse:separate;border-spacing:0}.dx .tbls th+th,.dx .tbls td+td{border-right:1px solid rgba(100,116,139,.16)}.dx .tbls td:first-child,.dx .tbls th:first-child{white-space:normal;word-break:break-word;min-width:96px;max-width:190px}.dx .tbls td:last-child,.dx .tbls th:last-child{padding-right:10px}.bell-panel{max-height:78vh;overflow-y:auto}html.night .dx thead th{background:#1A2E4A;color:#B9CAE2}@media(max-width:600px){.dx .tbls th:nth-child(4),.dx .tbls td:nth-child(4){display:none!important}#imList table.dxt th:nth-child(5),#imList table.dxt td:nth-child(5){display:none!important}#imList table.dxt th,#imList table.dxt td{padding:9px 4px!important;font-size:11.5px!important}}'; document.head.appendChild(_st);
+var _st=document.createElement('style'); _st.textContent='.dx thead th{background:#EAF2FF;color:#0F2340;padding:8px 8px;font-size:12px;font-weight:800;border-bottom:1px solid #D6E4F8;text-align:right;white-space:nowrap}.dx td{height:auto;padding:8px 8px;line-height:1.5}.dx table{table-layout:auto}.tw{overflow-x:auto}.dx .tbls{gap:18px;min-width:0}.dx .tbls>*{min-width:0}.dx .tbls .tw{min-width:0;overflow:hidden}.bell-panel{max-height:78vh;overflow-y:auto}html.night .dx thead th{background:#1A2E4A;color:#B9CAE2}@media(max-width:600px){#imList table.dxt th:nth-child(5),#imList table.dxt td:nth-child(5){display:none!important}#imList table.dxt th,#imList table.dxt td{padding:9px 4px!important;font-size:11.5px!important}}'; document.head.appendChild(_st);
 </script>
 </body>
 </html>
