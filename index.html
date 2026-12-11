@@ -425,7 +425,13 @@ tbody tr:last-child td{border-bottom:none}
 .dx .tbls.dxt-1{grid-template-columns:minmax(0,1fr)}
 .dx .tbls.dxt-2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .dx .tbls .tw{min-width:0;overflow:hidden}
-.dx .tw table.dxit{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;min-width:0!important;max-width:100%}
+.dx .tw table.dxit{display:table!important;table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;min-width:0!important;max-width:100%}
+.dx .tw table.dxit>colgroup{display:table-column-group!important}
+.dx .tw table.dxit>thead{display:table-header-group!important}
+.dx .tw table.dxit>tbody{display:table-row-group!important}
+.dx .tw table.dxit>thead>tr{display:table-row!important}
+.dx .tw table.dxit>tbody>tr{display:table-row!important}
+.dx .tw table.dxit th,.dx .tw table.dxit td{position:static!important}
 .dx table.dxit col.c-nm{width:auto}
 .dx table.dxit col.c-st{width:54px}
 .dx table.dxit col.c-mn{width:62px}
@@ -437,6 +443,8 @@ tbody tr:last-child td{border-bottom:none}
 .dx table.dxit thead th:last-child{border-top-left-radius:10px}
 .dx table.dxit tbody td{height:30px;padding:0 8px;line-height:30px;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis;font-weight:600;border-bottom:1px solid #edf1f9;vertical-align:middle}
+.dx table.dxit tbody td.n,.dx table.dxit tbody td.muted{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.dx table.dxit tbody td.un{overflow:hidden;text-overflow:ellipsis}
 .dx table.dxit tbody tr{height:30px}
 .dx table.dxit td.nm{text-align:right}
 .dx table.dxit td.n{font-weight:800;font-variant-numeric:tabular-nums}
@@ -3627,7 +3635,7 @@ function renderDashV2(){
 }
 
 // ══ جدول المخزون: عمودين ثابتين لكل جدول، نصّين أو جدول واحد حسب العرض الحقيقي للكارت ══
-var _dxTblList = null, _dxTblW = 0, _dxTblT = null;
+var _dxTblList = null, _dxTblW = 0, _dxTblT = null, _dxNumW = 0, _dxSbW = 0;
 function dxTables(list){
   _dxTblList = list || _dxTblList || [];
   const host = document.getElementById('dxTbls');
@@ -3642,7 +3650,24 @@ function dxTables(list){
   host.classList.toggle('dxt-2', two);
   host.classList.toggle('dxt-1', !two);
   const LBL = ['نافذ','تحت الحد','متاح'];
-  const head = '<colgroup><col class="c-nm"><col class="c-st"><col class="c-mn"><col class="c-un"><col class="c-sb"></colgroup>'
+  // عرض أعمدة الأرقام من البيانات نفسها — الرقم مايتقصش أبداً
+  const _cw = (function(){
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+    const font = '600 12.5px Cairo, sans-serif';
+    const meas = function(t){ cx.font = font; return cx.measureText(String(t)).width; };
+    let nw = 0;
+    list2.forEach(function(i){ nw = Math.max(nw, meas(dxN(i.stock)), meas(dxN(i.minStock))); });
+    let uw = 0;
+    list2.forEach(function(i){ uw = Math.max(uw, meas(i.unit || 'زجاجة')); });
+    cx.font = '800 11.5px Cairo, sans-serif';
+    let sw = 0;
+    ['نافذ','تحت الحد','متاح'].forEach(function(t){ sw = Math.max(sw, cx.measureText(t).width); });
+    const capNum = Math.max(58, Math.min(112, Math.floor((avail - 128 - 60) / 2)));
+    _dxNumW = Math.max(_dxNumW || 0, Math.max(58, Math.min(capNum, Math.ceil(nw) + 18)));
+    _dxSbW = Math.max(_dxSbW || 0, Math.max(82, Math.ceil(sw) + 40));
+    return { num: _dxNumW, un: Math.min(76, Math.max(46, Math.ceil(uw) + 18)), sb: _dxSbW };
+  })();
+  const head = '<colgroup><col class="c-nm"><col class="c-st" style="width:' + _cw.num + 'px"><col class="c-mn" style="width:' + _cw.num + 'px"><col class="c-un" style="width:' + _cw.un + 'px"><col class="c-sb" style="width:' + _cw.sb + 'px"></colgroup>'
     + '<thead><tr><th>الصنف</th><th>الرصيد</th><th>الحد الأدنى</th><th>الوحدة</th><th>الحالة</th></tr></thead>';
   const row = i => {
     const st = dxStatus(i), nm = i.name || '';
@@ -3665,6 +3690,25 @@ function dxTables(list){
     }
   } else {
     host.innerHTML = tbl(list2);
+  }
+  // تصحيح بعد الرسم: لو الخط الحقيقي أعرض من التقدير، وسّع عمود الرقم مرة واحدة
+  if((host._dxWfixed || 0) < 3){
+    let dNum = 0, dSb = 0;
+    host.querySelectorAll('tbody td.n').forEach(function(td){
+      if(td.scrollWidth > td.clientWidth) dNum = Math.max(dNum, td.scrollWidth - td.clientWidth);
+    });
+    host.querySelectorAll('tbody td.sb-c').forEach(function(td){
+      const chip = td.querySelector('.sb');
+      const need = Math.max(td.scrollWidth - td.clientWidth, chip ? (chip.scrollWidth - chip.clientWidth) : 0);
+      if(need > 0) dSb = Math.max(dSb, need);
+    });
+    if(dNum > 0 || dSb > 0){
+      host._dxWfixed = (host._dxWfixed || 0) + 1;
+      if(dNum > 0) _dxNumW = Math.min(140, (_dxNumW || 58) + dNum + 3);
+      if(dSb > 0) _dxSbW = Math.min(150, (_dxSbW || 82) + dSb + 3);
+      dxTables(_dxTblList);
+      return;
+    }
   }
 }
 window.addEventListener('resize', function(){
