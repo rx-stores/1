@@ -256,6 +256,14 @@ tbody tr:last-child td{border-bottom:none}
 .gs-body{padding:16px 18px}
 .code-block{background:var(--navy);border-radius:12px;padding:14px;margin:12px 0;font-family:monospace;font-size:11px;color:#7DD3FC;direction:ltr;text-align:left;overflow-x:auto;line-height:1.7}
 
+/* نتيجة تسجيل الإذن: لا تخرج عن الكارت على الموبايل */
+.bulk-result{max-width:100%;overflow:hidden;overflow-wrap:anywhere}
+.bulk-result-list{margin-top:8px;display:grid;gap:6px;min-width:0}
+.bulk-result-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;border-top:1px dashed rgba(37,99,235,.3);padding-top:6px;min-width:0}
+.bulk-result-row>span{min-width:0;overflow-wrap:anywhere}
+.bulk-result-qty{white-space:normal;text-align:left}
+@media(max-width:600px){.bulk-result-row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}.bulk-result-qty{text-align:right}}
+
 /* ═══════════════ RESPONSIVE ═══════════════ */
 @media(max-width:1024px){
   .sidebar{width:290px;transform:translateX(100%);box-shadow:none}
@@ -2106,7 +2114,7 @@ async function sbGet(table){
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),12000);
   try{
-    const r=await fetch(SB_URL+'/rest/v1/'+table+'?select=*&order=created_at.asc',{headers:sbHeaders(),signal:ctrl.signal});
+    const r=await fetch(SB_URL+'/rest/v1/'+table+'?select=*&order=created_at.asc',{headers:sbHeaders(),signal:ctrl.signal,cache:'no-store'});
     clearTimeout(timer);
     if(r.status===401||r.status===403) throw new Error('RLS_ERROR:'+r.status);
     if(!r.ok) throw new Error('HTTP_'+r.status);
@@ -2290,9 +2298,10 @@ async function silentRefresh(){
     let [iRows,mRows]=await Promise.all([sbGet('items'),sbGet('movements')]);
     { const sc=rxScopeRows(iRows,mRows); iRows=sc[0]; mRows=sc[1]; }
     if(movBusy) return;
-    iRows.forEach(r=>{ const it=items.find(x=>x.id===r.id); if(it) it.stock=parseFloat(r.stock)||0; });
-    const newIds=mRows.map(r=>r.id).sort().join(',');
-    const oldIds=movements.map(m=>m.id).sort().join(',');
+    let stockChanged=false;
+    iRows.forEach(r=>{ const it=items.find(x=>x.id===r.id); const ns=parseFloat(r.stock)||0; if(it&&it.stock!==ns){it.stock=ns;stockChanged=true;} });
+    const newIds=mRows.map(r=>[r.id,r.serial,r.type,r.item_id,r.qty,r.doc_no,r.party,r.date,r.notes||''].join('|')).sort().join(',');
+    const oldIds=movements.map(m=>[m.id,m.serial,m.type,m.itemId,m.qty,m.docNo,m.party,m.date,m.notes||''].join('|')).sort().join(',');
     const itemsChanged=iRows.length!==items.length;
     if(newIds!==oldIds||itemsChanged){
       if(itemsChanged){
@@ -2306,12 +2315,19 @@ async function silentRefresh(){
     const busyOrders=!!(act&&act.id==='page-orders')||!!(ae&&ae.closest&&ae.closest('#orderTbody'));
     const busyForm=(act&&(act.id==='page-add-movement'||act.id==='page-inventory'))||busyOrders;
     const modalOpen=document.querySelector('.overlay.open');
-    if(!busyForm&&!modalOpen) renderAll();
-    else if(busyOrders&&!modalOpen){ try{renderDash();updateDeficitBadge();}catch(_){} } // الطلبيات: نحدّث اللوحة بس ونسيب جدول الطلبية
+    const dataChanged=stockChanged||newIds!==oldIds||itemsChanged;
+    if(dataChanged&&!busyForm&&!modalOpen) renderAll();
+    else if(dataChanged&&!modalOpen){
+      // مزامنة الموقع والتطبيق: حدّث الحركات والأرصدة حتى لو صفحة الحركة مفتوحة، من غير مسح ما يكتبه المستخدم
+      try{renderDash();renderItemsTable();renderMovTable();updateDeficitBadge();}catch(_){}
+    }
   }catch(e){ /* صامت */ }
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) silentRefresh(); });
-setInterval(silentRefresh,60000);
+window.addEventListener('focus',silentRefresh);
+window.addEventListener('pageshow',silentRefresh);
+window.addEventListener('online',silentRefresh);
+setInterval(silentRefresh,10000);
 
 async function sbSaveStaff(){
   await sbUpsert('staff',staff.map(s=>({
@@ -4353,8 +4369,8 @@ async function rxExecuteBulkInbound(req){
 function rxIssueSummaryHtml(out){
   let html='';
   if(out.saved.length){
-    html+=`<div class="alert alert-blue" style="margin:0">✅ تم صرف ${out.saved.length} صنف — إذن ${rxEsc(out.docNo)}<div style="margin-top:8px;display:grid;gap:6px">`+
-      out.saved.map(s=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px dashed rgba(37,99,235,.3);padding-top:6px"><span>• ${rxEsc(s.itemName)} <span style="opacity:.7">(#${s.serial})</span></span><span style="white-space:nowrap">اتصرف <b>${s.qty.toLocaleString()}</b> ${rxEsc(s.unit)} — الرصيد الباقي <b style="color:var(--teal)">${s.remaining.toLocaleString()}</b> ${rxEsc(s.unit)}</span></div>`).join('')+
+    html+=`<div class="alert alert-blue bulk-result" style="margin:0">✅ تم صرف ${out.saved.length} صنف — إذن ${rxEsc(out.docNo)}<div class="bulk-result-list">`+
+      out.saved.map(s=>`<div class="bulk-result-row"><span>• ${rxEsc(s.itemName)} <span style="opacity:.7">(#${s.serial})</span></span><span class="bulk-result-qty">اتصرف <b>${s.qty.toLocaleString()}</b> ${rxEsc(s.unit)} — الرصيد الباقي <b style="color:var(--teal)">${s.remaining.toLocaleString()}</b> ${rxEsc(s.unit)}</span></div>`).join('')+
       `</div></div>`;
   }
   if(out.failed.length){
@@ -4366,8 +4382,8 @@ function rxIssueSummaryHtml(out){
 function rxInboundSummaryHtml(out){
   let html='';
   if(out.saved.length){
-    html+=`<div class="alert alert-blue" style="margin:0">✅ تم تسجيل وارد ${out.saved.length} صنف — فاتورة ${rxEsc(out.docNo)}<div style="margin-top:8px;display:grid;gap:6px">`+
-      out.saved.map(s=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px dashed rgba(37,99,235,.3);padding-top:6px"><span>• ${rxEsc(s.itemName)} <span style="opacity:.7">(#${s.serial})</span></span><span style="white-space:nowrap">+<b>${s.qty.toLocaleString()}</b> ${rxEsc(s.unit)} — الرصيد بعد الوارد <b style="color:var(--teal)">${s.remaining.toLocaleString()}</b> ${rxEsc(s.unit)}</span></div>`).join('')+
+    html+=`<div class="alert alert-blue bulk-result" style="margin:0">✅ تم تسجيل وارد ${out.saved.length} صنف — فاتورة ${rxEsc(out.docNo)}<div class="bulk-result-list">`+
+      out.saved.map(s=>`<div class="bulk-result-row"><span>• ${rxEsc(s.itemName)} <span style="opacity:.7">(#${s.serial})</span></span><span class="bulk-result-qty">+<b>${s.qty.toLocaleString()}</b> ${rxEsc(s.unit)} — الرصيد بعد الوارد <b style="color:var(--teal)">${s.remaining.toLocaleString()}</b> ${rxEsc(s.unit)}</span></div>`).join('')+
       `</div></div>`;
   }
   if(out.failed.length){
