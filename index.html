@@ -1017,6 +1017,9 @@ html.night .stat-card{border-color:#2B4466}
           <div style="display:flex;gap:6px">
             <button class="btn btn-green btn-sm" onclick="exportMovXLS()">📊 Excel</button>
             <button class="btn btn-blue btn-sm" onclick="exportMovPDF()">📄 PDF</button>
+            <button class="btn btn-ghost btn-sm" id="movBulkPrintBtn" onclick="printSelectedMovs()" disabled>🖨 طباعة المحدد (0)</button>
+            <button class="btn btn-red btn-sm" id="movBulkDeleteBtn" onclick="deleteSelectedMovs()" disabled>🗑 حذف المحدد (0)</button>
+            <button class="btn btn-ghost btn-sm" id="movBulkClearBtn" onclick="clearMovSelection()" disabled>إلغاء التحديد</button>
           </div>
         </div>
         <div class="card-body">
@@ -1038,7 +1041,7 @@ html.night .stat-card{border-color:#2B4466}
           <div class="tbl-wrap">
             <table>
               <thead><tr>
-                <th class="sortable desc" onclick="sortMovTable('serial')">#<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('type')">النوع<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('itemName')">الصنف<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('qty')">الكمية<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('docNo')">الإذن/فاتورة<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('party')">الجهة<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('staffName')">المسؤول<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('date')">التاريخ<span class="sort-icon"></span></th><th>ملاحظات</th><th></th>
+                <th style="width:38px;text-align:center"><input type="checkbox" id="movSelectPage" aria-label="تحديد كل حركات الصفحة" onchange="toggleMovPageSelection(this.checked)" style="width:18px;height:18px;cursor:pointer"></th><th class="sortable desc" onclick="sortMovTable('serial')">#<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('type')">النوع<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('itemName')">الصنف<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('qty')">الكمية<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('docNo')">الإذن/فاتورة<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('party')">الجهة<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('staffName')">المسؤول<span class="sort-icon"></span></th><th class="sortable" onclick="sortMovTable('date')">التاريخ<span class="sort-icon"></span></th><th>ملاحظات</th><th></th>
               </tr></thead>
               <tbody id="movTbody"></tbody>
             </table>
@@ -3456,6 +3459,75 @@ function filterItems(){
 }
 
 var RX_MOV_PAGE=100, _movAll=null, _movPage=0;
+var rxMovSelected=new Set();
+function rxMovSelectionChanged(){
+  const n=rxMovSelected.size;
+  [['movBulkPrintBtn','🖨 طباعة المحدد'],['movBulkDeleteBtn','🗑 حذف المحدد']].forEach(function(x){
+    const b=document.getElementById(x[0]); if(b){b.disabled=!n;b.textContent=x[1]+' ('+n+')';}
+  });
+  const c=document.getElementById('movBulkClearBtn'); if(c)c.disabled=!n;
+  const page=document.getElementById('movSelectPage');
+  if(page){
+    const ids=Array.from(document.querySelectorAll('.mov-select')).map(function(x){return x.value});
+    const sel=ids.filter(function(id){return rxMovSelected.has(id)}).length;
+    page.checked=!!ids.length&&sel===ids.length;
+    page.indeterminate=sel>0&&sel<ids.length;
+  }
+}
+function toggleMovSelection(id,on){ if(on)rxMovSelected.add(id); else rxMovSelected.delete(id); rxMovSelectionChanged(); }
+function toggleMovPageSelection(on){
+  document.querySelectorAll('.mov-select').forEach(function(x){x.checked=on;if(on)rxMovSelected.add(x.value);else rxMovSelected.delete(x.value);});
+  rxMovSelectionChanged();
+}
+function clearMovSelection(){ rxMovSelected.clear(); document.querySelectorAll('.mov-select').forEach(function(x){x.checked=false}); rxMovSelectionChanged(); }
+function selectedMovs(){ return movements.filter(function(m){return rxMovSelected.has(m.id)}).sort(function(a,b){return (b.serial||0)-(a.serial||0)}); }
+function printSelectedMovs(){
+  const list=selectedMovs();
+  if(!list.length){alert('حدد حركة واحدة على الأقل');return;}
+  const win=window.open('','_blank');
+  if(!win){alert('المتصفح منع فتح نافذة الطباعة');return;}
+  win.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>الحركات المحددة</title>
+  <style>body{font-family:Cairo,Tahoma,sans-serif;font-size:12px}h2,h3{text-align:center;color:#183B5B}
+  table{width:100%;border-collapse:collapse}th{background:#183B5B;color:white;padding:7px}
+  td{padding:5px 7px;border:1px solid #ddd}tr:nth-child(even){background:#f5f5f5}
+  .s{color:#c0392b;font-weight:bold}.w{color:#1a6640;font-weight:bold}@media print{button{display:none}}</style></head><body>
+  <h2>مخزن المحاليل — مستشفى الطوارئ الجامعي</h2>
+  <h3>الحركات المحددة (${list.length}) — ${new Date().toLocaleDateString('ar-EG')}</h3>
+  <table><thead><tr><th>#</th><th>النوع</th><th>الصنف</th><th>الكمية</th><th>الإذن/فاتورة</th><th>الجهة</th><th>المسؤول</th><th>التاريخ</th><th>ملاحظات</th></tr></thead>
+  <tbody>${list.map(m=>`<tr><td>#${m.serial}</td><td class="${m.type==='صرف'?'s':'w'}">${m.type}</td><td>${rxEsc(m.itemName)}</td><td>${m.qty.toLocaleString()}</td><td>${rxEsc(m.docNo||'—')}</td><td>${rxEsc(m.party||'—')}</td><td>${rxEsc(m.staffName||'—')}</td><td>${m.date}</td><td>${rxEsc(m.notes||'—')}</td></tr>`).join('')}</tbody></table>
+  </body></html>`);
+  win.document.close();setTimeout(()=>win.print(),500);
+}
+async function deleteSelectedMovs(){
+  if(movBusy)return;
+  const list=selectedMovs();
+  if(!list.length){alert('حدد حركة واحدة على الأقل');return;}
+  const totalOut=list.filter(m=>m.type==='صرف').reduce((s,m)=>s+m.qty,0);
+  const totalIn=list.filter(m=>m.type==='وارد').reduce((s,m)=>s+m.qty,0);
+  if(!confirm('حذف '+list.length+' حركة محددة نهائيًا؟\nسيتم عكس تأثيرها على الأرصدة تلقائيًا.\nإجمالي الصرف المحدد: '+totalOut.toLocaleString()+'\nإجمالي الوارد المحدد: '+totalIn.toLocaleString()))return;
+  movBusy=true;
+  const btn=document.getElementById('movBulkDeleteBtn');
+  let done=0; const failed=[];
+  try{
+    for(const mov of list){
+      if(btn)btn.textContent='جاري الحذف '+(done+failed.length+1)+'/'+list.length+'…';
+      try{
+        if(!(await sbDelete('movements',mov.id)))throw new Error('تعذّر الحذف من قاعدة البيانات');
+        const item=items.find(i=>i.id===mov.itemId);
+        if(item){
+          try{await applyStockDelta(item,(mov.type==='صرف'?1:-1)*mov.qty,'حذف مجمع حركة #'+mov.serial,mov.id);}
+          catch(e){await sbSaveMovement(mov);throw e;}
+        }
+        movements=movements.filter(m=>m.id!==mov.id);
+        rxMovSelected.delete(mov.id);
+        done++;
+      }catch(e){failed.push('#'+mov.serial+' '+mov.itemName+': '+((e&&e.message)||e));}
+    }
+    save();renderAll();rxMovSelectionChanged();
+  }finally{movBusy=false;rxMovSelectionChanged();}
+  if(done){await sleep(500);await syncToSheets();}
+  alert('✅ تم حذف '+done+' حركة وعكس تأثيرها على الأرصدة.'+(failed.length?'\n❌ فشل '+failed.length+':\n'+failed.join('\n'):''));
+}
 function renderMovTable(data){
   const tbody=document.getElementById('movTbody');
   if(!tbody) return;
@@ -3473,7 +3545,7 @@ function movPaint(){
   if(!tbody) return;
   const list=_movAll||[];
   if(!list.length){
-    tbody.innerHTML='<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text2)">لا توجد حركات</td></tr>';
+    tbody.innerHTML='<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--text2)">لا توجد حركات</td></tr>';
     movRenderPager(0,0,0);
     return;
   }
@@ -3484,6 +3556,7 @@ function movPaint(){
     const isOut=m.type==='صرف';
     const badgeColor=isOut?'badge-red':'badge-green';
     return`<tr>
+      <td style="text-align:center"><input type="checkbox" class="mov-select" value="${m.id}" ${rxMovSelected.has(m.id)?'checked':''} onchange="toggleMovSelection('${m.id}',this.checked)" aria-label="تحديد الحركة ${m.serial}" style="width:18px;height:18px;cursor:pointer"></td>
       <td style="color:var(--text2);font-size:11px">${m.serial}</td>
       <td><span class="badge ${badgeColor}">${isOut?'📤 صرف':'📥 وارد'}</span></td>
       <td style="font-weight:600">${rxEsc(m.itemName)}</td>
@@ -3502,6 +3575,7 @@ function movPaint(){
     </tr>`;
   }).join('');
   movRenderPager(list.length,pages,from);
+  rxMovSelectionChanged();
 }
 function movRenderPager(total,pages,from){
   const el=document.getElementById('movPager');
