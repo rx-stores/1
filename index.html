@@ -1014,12 +1014,13 @@ html.night .stat-card{border-color:#2B4466}
       <div class="card">
         <div class="card-header">
           <div class="card-title">📋 سجل الحركات</div>
-          <div style="display:flex;gap:6px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:100%">
             <button class="btn btn-green btn-sm" onclick="exportMovXLS()">📊 Excel</button>
             <button class="btn btn-blue btn-sm" onclick="exportMovPDF()">📄 PDF</button>
             <button class="btn btn-ghost btn-sm" id="movBulkPrintBtn" onclick="printSelectedMovs()" disabled>🖨 طباعة المحدد (0)</button>
             <button class="btn btn-red btn-sm" id="movBulkDeleteBtn" onclick="deleteSelectedMovs()" disabled>🗑 حذف المحدد (0)</button>
             <button class="btn btn-ghost btn-sm" id="movBulkClearBtn" onclick="clearMovSelection()" disabled>إلغاء التحديد</button>
+            <button class="btn btn-amber btn-sm" onclick="selectDuplicateMovs()">🔎 اكتشاف المكرر</button>
           </div>
         </div>
         <div class="card-body">
@@ -3497,6 +3498,28 @@ function printSelectedMovs(){
   <tbody>${list.map(m=>`<tr><td>#${m.serial}</td><td class="${m.type==='صرف'?'s':'w'}">${m.type}</td><td>${rxEsc(m.itemName)}</td><td>${m.qty.toLocaleString()}</td><td>${rxEsc(m.docNo||'—')}</td><td>${rxEsc(m.party||'—')}</td><td>${rxEsc(m.staffName||'—')}</td><td>${m.date}</td><td>${rxEsc(m.notes||'—')}</td></tr>`).join('')}</tbody></table>
   </body></html>`);
   win.document.close();setTimeout(()=>win.print(),500);
+}
+
+function selectDuplicateMovs(){
+  const groups=new Map();
+  movements.forEach(function(m){
+    const key=[m.type,m.itemId,String(m.qty),String(m.docNo||'').trim(),String(m.party||'').trim(),String(m.staffId||m.staffName||'').trim(),m.date,String(m.notes||'').trim(),String(m.expiry||'').trim()].join('|');
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(m);
+  });
+  rxMovSelected.clear();
+  let dupGroups=0;
+  groups.forEach(function(list){
+    if(list.length<2)return;
+    dupGroups++;
+    list.sort(function(a,b){return (a.serial||0)-(b.serial||0)});
+    // نسيب أول تسجيل ونحدد النسخ اللي بعده بس
+    list.slice(1).forEach(function(m){rxMovSelected.add(m.id)});
+  });
+  document.querySelectorAll('.mov-select').forEach(function(x){x.checked=rxMovSelected.has(x.value)});
+  rxMovSelectionChanged();
+  if(!rxMovSelected.size){alert('✅ لا توجد حركات مكررة بنفس البيانات بالكامل.');return;}
+  alert('🔎 تم العثور على '+dupGroups+' مجموعة مكررة.\nتم تحديد '+rxMovSelected.size+' حركة زائدة، مع ترك أول تسجيل من كل مجموعة بدون تحديد.\nراجع المحدد أو اطبعه قبل الحذف.');
 }
 async function deleteSelectedMovs(){
   if(movBusy)return;
