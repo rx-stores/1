@@ -256,6 +256,13 @@ tbody tr:last-child td{border-bottom:none}
 .gs-body{padding:16px 18px}
 .code-block{background:var(--navy);border-radius:12px;padding:14px;margin:12px 0;font-family:monospace;font-size:11px;color:#7DD3FC;direction:ltr;text-align:left;overflow-x:auto;line-height:1.7}
 
+
+/* شريط أزرار سجل الحركات: سلايد أفقي على الموبايل */
+.mov-actions{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;min-width:0;padding:2px 2px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab}
+.mov-actions:active{cursor:grabbing}
+.mov-actions .btn{flex:0 0 auto;white-space:nowrap}
+#page-movements .card-header{min-width:0}
+@media(max-width:768px){#page-movements .card-header{align-items:stretch}.mov-actions{width:100%;justify-content:flex-start}}
 /* نتيجة تسجيل الإذن: لا تخرج عن الكارت على الموبايل */
 .bulk-result{max-width:100%;overflow:hidden;overflow-wrap:anywhere}
 .bulk-result-list{margin-top:8px;display:grid;gap:6px;min-width:0}
@@ -1014,13 +1021,13 @@ html.night .stat-card{border-color:#2B4466}
       <div class="card">
         <div class="card-header">
           <div class="card-title">📋 سجل الحركات</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:100%">
+          <div class="mov-actions" aria-label="أزرار سجل الحركات">
             <button class="btn btn-green btn-sm" onclick="exportMovXLS()">📊 Excel</button>
             <button class="btn btn-blue btn-sm" onclick="exportMovPDF()">📄 PDF</button>
+            <button class="btn btn-amber btn-sm" onclick="selectDuplicateMovs()">🔎 اكتشاف المكرر</button>
             <button class="btn btn-ghost btn-sm" id="movBulkPrintBtn" onclick="printSelectedMovs()" disabled>🖨 طباعة المحدد (0)</button>
             <button class="btn btn-red btn-sm" id="movBulkDeleteBtn" onclick="deleteSelectedMovs()" disabled>🗑 حذف المحدد (0)</button>
             <button class="btn btn-ghost btn-sm" id="movBulkClearBtn" onclick="clearMovSelection()" disabled>إلغاء التحديد</button>
-            <button class="btn btn-amber btn-sm" onclick="selectDuplicateMovs()">🔎 اكتشاف المكرر</button>
           </div>
         </div>
         <div class="card-body">
