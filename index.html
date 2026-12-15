@@ -825,6 +825,11 @@ html.night .stat-card{border-color:#2B4466}
 .dx table.dxit col.c-sb{width:18%!important}
 .dx table.dxit thead th,.dx table.dxit tbody td{box-sizing:border-box!important}
 @media(max-width:768px){.dx .tw table.dxit{min-width:0!important}.dx table.dxit thead th{font-size:10.5px!important;padding:6px 4px!important}.dx table.dxit tbody td{font-size:11px!important;padding:0 4px!important}}
+
+.dx #dxTable{grid-column:1/-1!important;width:100%!important;max-width:100%!important}
+.dx #dxTbls{display:block!important;width:100%!important;max-width:100%!important}
+.dx #dxTbls .tw{display:block!important;width:100%!important;max-width:100%!important;overflow:hidden!important}
+.dx #dxTbls table.dxit{display:table!important;width:100%!important;min-width:100%!important;max-width:100%!important;table-layout:fixed!important;margin:0!important}
 </style>
 </head>
 <body>
@@ -8914,7 +8919,7 @@ async function pushPublicKey(){
     if(r.ok){var d=await r.json();if(d.publicKey){localStorage.setItem('rx_vapid_public',d.publicKey);return d.publicKey;}}}catch(e){}
   return cached;
 }
-async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-3',{scope:'./'});}
+async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-4',{scope:'./'});}
 window.rxV9PushStatus=async function(){
   var el=document.getElementById('rxPushStatus');if(!el)return;
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -9375,7 +9380,7 @@ setInterval(function(){if(window.RX_ROLE&&!document.hidden)v9SyncAll();},30000);
 // Service Worker registration + update notice
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js?v=table-icon-3',{scope:'./'}).then(function(reg){
+    navigator.serviceWorker.register('./sw.js?v=table-icon-4',{scope:'./'}).then(function(reg){
       reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){if(confirm('في تحديث جديد لـ RxStore. إعادة تحميل الآن؟'))location.reload();}});});
     }).catch(function(e){console.warn('SW register failed',e);});
   });
