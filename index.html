@@ -935,21 +935,6 @@ html.night .stat-card{border-color:#2B4466}
         </section>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
-        <div class="card" style="border-color:rgba(88,166,255,0.3)">
-          <div class="card-header" style="padding:10px 14px">
-            <div class="card-title" style="font-size:13px">🔵 مخزون زيادة (أكثر من 12 شهر)</div>
-          </div>
-          <div class="card-body no-pad" id="dashOver"></div>
-        </div>
-        <div class="card" style="border-color:rgba(139,148,158,0.3)">
-          <div class="card-header" style="padding:10px 14px">
-            <div class="card-title" style="font-size:13px">⚫ أصناف راكدة (لا حركة)</div>
-          </div>
-          <div class="card-body no-pad" id="dashStale"></div>
-        </div>
-      </div>
-
       <!-- ══ صف: الأعلى صرفاً + تنبيه الصلاحيات ══ -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
         <div class="card">
@@ -958,33 +943,13 @@ html.night .stat-card{border-color:#2B4466}
           </div>
           <div class="card-body no-pad" id="dashTopItems"></div>
         </div>
-      </div>
-
-      <!-- ══ توالف بانتظار التبديل ══ -->
-      <div class="card" id="dashTalafCard" style="margin-bottom:14px;border-color:rgba(240,160,60,0.4)">
-        <div class="card-header" style="padding:10px 14px">
-          <div class="card-title" style="font-size:13px">♻️ توالف بانتظار التبديل <span id="dashTalafSummary" style="font-weight:400;color:var(--text2);font-size:11px"></span></div>
-          <button class="btn btn-ghost btn-sm" onclick="gotoPage('talaf')">عرض الكل</button>
-        </div>
-        <div class="card-body no-pad" id="dashTalaf"></div>
-      </div>
-
-      <!-- ══ آخر 5 حركات ══ -->
-      <div class="card" style="margin-bottom:14px">
-        <div class="card-header" style="padding:10px 14px">
-          <div class="card-title" style="font-size:13px">🕐 آخر الحركات</div>
-          <button class="btn btn-ghost btn-sm" onclick="gotoPage('movements')">عرض الكل</button>
-        </div>
-        <div class="card-body no-pad" id="dashRecent"></div>
-      </div>
-
-      <!-- ══ الطلبية الحالية وتقدمها ══ -->
-      <div class="card" id="dashOrderCard" style="margin-bottom:14px">
+        <div class="card" id="dashOrderCard">
         <div class="card-header" style="padding:10px 14px">
           <div class="card-title" style="font-size:13px">📦 الطلبية الحالية</div>
           <button class="btn btn-ghost btn-sm" onclick="gotoPage('orders')">إدارة الطلبيات</button>
         </div>
-        <div class="card-body no-pad" id="dashOrder"></div>
+          <div class="card-body no-pad" id="dashOrder"></div>
+        </div>
       </div>
 
     </div>
@@ -3942,7 +3907,7 @@ function renderDash(){
   // ══ زيادة ══
   const overItems=items.filter(i=>{const avg=avgMonthly(i.id);return avg>0&&(i.stock/avg)>12;})
     .sort((a,b)=>(b.stock/avgMonthly(b.id))-(a.stock/avgMonthly(a.id)));
-  document.getElementById('dashOver').innerHTML=overItems.length
+  (document.getElementById('dashOver')||{}).innerHTML=overItems.length
     ?overItems.map(i=>{const avg=avgMonthly(i.id);const months=(i.stock/avg).toFixed(0);
         return`<div style="display:flex;justify-content:space-between;padding:7px 14px;border-bottom:1px solid var(--border)">
           <span style="font-size:12px"><span style="color:var(--teal);margin-left:4px">ص${i.page}</span>${rxEsc(i.name)}</span>
@@ -3957,7 +3922,7 @@ function renderDash(){
     const last=movements.filter(m=>m.itemId===i.id&&m.type==='صرف').sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
     return !last||new Date(last.date)<threeMonthsAgo;
   }).sort((a,b)=>a.page-b.page);
-  document.getElementById('dashStale').innerHTML=staleItems.length
+  (document.getElementById('dashStale')||{}).innerHTML=staleItems.length
     ?staleItems.map(i=>{
         const last=movements.filter(m=>m.itemId===i.id&&m.type==='صرف').sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
         return`<div style="display:flex;justify-content:space-between;padding:7px 14px;border-bottom:1px solid var(--border)">
@@ -3989,7 +3954,7 @@ function renderDash(){
   // ══ آخر 5 حركات ══
   const recent=[...movements].sort((a,b)=>(b.serial||0)-(a.serial||0)).slice(0,5);
   try{ rxTidyDash(); }catch(e){}
-  document.getElementById('dashRecent').innerHTML=recent.length
+  (document.getElementById('dashRecent')||{}).innerHTML=recent.length
     ?recent.map(m=>{
         const isOut=m.type==='صرف';
         const ago=Math.round((now-new Date(m.createdAt||m.date))/(1000*60));
@@ -8918,7 +8883,7 @@ async function pushPublicKey(){
     if(r.ok){var d=await r.json();if(d.publicKey){localStorage.setItem('rx_vapid_public',d.publicKey);return d.publicKey;}}}catch(e){}
   return cached;
 }
-async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-6',{scope:'./'});}
+async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-7',{scope:'./'});}
 window.rxV9PushStatus=async function(){
   var el=document.getElementById('rxPushStatus');if(!el)return;
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -9379,7 +9344,7 @@ setInterval(function(){if(window.RX_ROLE&&!document.hidden)v9SyncAll();},30000);
 // Service Worker registration + update notice
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js?v=table-icon-6',{scope:'./'}).then(function(reg){
+    navigator.serviceWorker.register('./sw.js?v=table-icon-7',{scope:'./'}).then(function(reg){
       reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){if(confirm('في تحديث جديد لـ RxStore. إعادة تحميل الآن؟'))location.reload();}});});
     }).catch(function(e){console.warn('SW register failed',e);});
   });

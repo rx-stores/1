@@ -1,5 +1,5 @@
 /* RxStore v12 Service Worker: app shell cache + Web Push. Never cache Supabase/Auth/API. */
-const CACHE = 'rxstore-v12-2026-12-15-table-icon-6';
+const CACHE = 'rxstore-v12-2026-12-15-table-icon-7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
