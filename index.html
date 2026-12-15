@@ -942,12 +942,6 @@ html.night .stat-card{border-color:#2B4466}
           </div>
           <div class="card-body no-pad" id="dashTopItems"></div>
         </div>
-        <div class="card" style="border-color:rgba(188,140,255,0.4)">
-          <div class="card-header" style="padding:10px 14px">
-            <div class="card-title" style="font-size:13px">⏰ صلاحيات قريبة (30 يوم)</div>
-          </div>
-          <div class="card-body no-pad" id="dashExpiry"></div>
-        </div>
       </div>
 
       <!-- ══ توالف بانتظار التبديل ══ -->
@@ -1085,7 +1079,7 @@ html.night .stat-card{border-color:#2B4466}
           <div class="form-grid">
             <div class="fg">
               <label for="fMovItem">الصنف *</label>
-              <select id="fMovItem" onchange="showStockHint();updateExpiryVisibility()">
+              <select id="fMovItem" onchange="showStockHint()">
                 <option value="">— اختر الصنف —</option>
               </select>
             </div>
@@ -1116,17 +1110,6 @@ html.night .stat-card{border-color:#2B4466}
               <label id="fMovPartyOtherLabel" for="fMovPartyOther">تفاصيل</label>
               <input id="fMovPartyOther" placeholder="مثال: سلفة إلى م. الباطنة التخصصي"
                 oninput="document.getElementById('fMovParty').value='أخرى — '+this.value">
-            </div>
-            <!-- تاريخ الصلاحية — يظهر حسب نوع الحركة -->
-            <div class="fg" id="expiryDateWrap" style="display:none">
-              <label for="fMovExpiry">تاريخ الصلاحية</label>
-              <input type="date" id="fMovExpiry" style="direction:ltr">
-            </div>
-            <div class="fg" id="expirySelectWrap" style="display:none">
-              <label for="fMovExpirySelect">تاريخ الصلاحية</label>
-              <select id="fMovExpirySelect">
-                <option value="">— اختر تاريخ الصلاحية —</option>
-              </select>
             </div>
             <div class="fg span-all">
               <label for="fMovNotes">ملاحظات</label>
@@ -1468,7 +1451,7 @@ html.night .stat-card{border-color:#2B4466}
       </div></div>
 
     <div class="card st-card"><div class="st-head"><span class="st-ic">🗄️</span><div><div class="st-t">حالة Supabase وRLS</div><div class="st-s">إعداد v9 الآمن</div></div></div>
-      <div class="card-body"><p class="st-p">الصق ملف <b>supabase-v9.sql</b> المرفق في SQL Editor مرة واحدة. لا تستخدم سياسات allow-all. الملف يفعّل RLS والصلاحيات والتنفيذ الذري والإشعارات والنسخ الاحتياطي المتزامن.</p><p class="st-p">بعد اللصق: انشر Edge Function باسم <b>rx-push</b> واضبط أسرار VAPID في Supabase فقط، ثم فعّل الإشعارات من بطاقة v9 أسفل الإعدادات.</p></div></div>
+      <div class="card-body"><p class="st-p">الصق ملف <b>supabase-v11.sql</b> المرفق في SQL Editor مرة واحدة. لا تستخدم سياسات allow-all. الملف يفعّل RLS والصلاحيات والتنفيذ الذري والإشعارات والنسخ الاحتياطي المتزامن.</p><p class="st-p">بعد اللصق: انشر Edge Function باسم <b>rx-push</b> واضبط أسرار VAPID في Supabase فقط، ثم فعّل الإشعارات من بطاقة v11 أسفل الإعدادات.</p></div></div>
 
     <div class="card st-card st-wide"><div class="st-head"><span class="st-ic st-green">📊</span><div><div class="st-t">ربط Google Sheets</div><div class="st-s">نسخة قراءة فقط عبر Apps Script</div></div></div>
       <div class="card-body"><p class="st-p">استخدم ملف <b>google-sheets-apps-script.gs</b> المرفق. املأ رابط Supabase والمفتاح العام فقط داخل Apps Script، ولا تضع مفتاح secret/service_role أبدًا. بعد تفعيل RLS قد يحتاج Apps Script حسابًا/توكنًا مصرحًا أو مزامنة خادمية؛ لا تفتح الجداول للعامة من أجل الشيت.</p>
@@ -1797,7 +1780,7 @@ html.night .stat-card{border-color:#2B4466}
         <div class="fg"><label for="tfNotes">ملاحظات على التسجيل</label><input id="tfNotes" placeholder="اختياري"></div>
       </div>
       <div style="margin-top:14px;font-weight:700;font-size:13px">الأصناف</div>
-      <div style="font-size:11px;color:var(--text2);margin-bottom:8px">أضف أكتر من صنف، وممكن تكرر نفس الصنف بتاريخ صلاحية مختلف</div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:8px">أضف أكتر من صنف؛ تكرار نفس الصنف يتجمع في كمية واحدة</div>
       <div id="tfRows"></div>
       <button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="addTalafRow()">➕ إضافة صنف تاني</button>
     </div>
@@ -2019,10 +2002,6 @@ html.night .stat-card{border-color:#2B4466}
           <label for="emDate">التاريخ *</label>
           <input type="date" id="emDate" style="direction:ltr">
         </div>
-        <div class="fg">
-          <label for="emExpiry">تاريخ الصلاحية</label>
-          <input type="date" id="emExpiry" style="direction:ltr">
-        </div>
         <div class="fg span-all">
           <label for="emNotes">ملاحظات</label>
           <textarea id="emNotes" rows="2"></textarea>
@@ -2149,7 +2128,7 @@ async function sbSaveMovement(mov){
     qty:mov.qty,doc_no:mov.docNo,
     party:mov.party,staff_id:mov.staffId||'',
     staff_name:mov.staffName,date:mov.date,notes:mov.notes||'',
-    expiry:mov.expiry||'',unit_cost:(mov.unitCost==null?null:Number(mov.unitCost)),supplier:mov.supplier||''
+    expiry:'',unit_cost:(mov.unitCost==null?null:Number(mov.unitCost)),supplier:mov.supplier||''
   };
   let res=await sbUpsertDetailed('movements',[row]);
   if(!res.ok){
@@ -2197,7 +2176,7 @@ async function rxRpc(name,body){
 function rxApplyAtomicResult(out){
   if(!out) return out;
   (out.movements||[]).forEach(function(m){
-    const mov={id:m.id,serial:parseInt(m.serial)||0,type:m.type,itemId:m.item_id,itemName:m.item_name,qty:parseFloat(m.qty)||0,docNo:m.doc_no,party:m.party,staffId:m.staff_id||'',staffName:m.staff_name,date:m.date,notes:m.notes||'',expiry:m.expiry||'',unitCost:(m.unit_cost==null?null:Number(m.unit_cost)),supplier:m.supplier||'',createdAt:m.created_at||new Date().toISOString()};
+    const mov={id:m.id,serial:parseInt(m.serial)||0,type:m.type,itemId:m.item_id,itemName:m.item_name,qty:parseFloat(m.qty)||0,docNo:m.doc_no,party:m.party,staffId:m.staff_id||'',staffName:m.staff_name,date:m.date,notes:m.notes||'',expiry:'',unitCost:(m.unit_cost==null?null:Number(m.unit_cost)),supplier:m.supplier||'',createdAt:m.created_at||new Date().toISOString()};
     const ix=movements.findIndex(function(x){return x.id===mov.id}); if(ix>=0)movements[ix]=mov; else movements.push(mov);
     movCounter=Math.max(movCounter,mov.serial);
   });
@@ -2207,6 +2186,7 @@ function rxApplyAtomicResult(out){
   return out;
 }
 async function rxAtomicExecute(req){
+  rxNormalizeReqNoExpiry(req);
   if(_rxAtomicOk===false) return {missing:true};
   const payload=JSON.parse(JSON.stringify(req)); delete payload._idem; if(typeof editingPendingId!=='undefined'&&editingPendingId)payload._excludePendingId=editingPendingId;
   const res=await rxRpc('rx_execute_movement_request',{p_request:payload,p_idempotency_key:rxReqIdem(req)});
@@ -2348,7 +2328,7 @@ async function silentRefresh(){
       if(itemsChanged){
         items=iRows.map(r=>({id:r.id,name:r.name,page:r.page,stock:parseFloat(r.stock)||0,unit:r.unit||'زجاجة',minStock:parseFloat(r.min_stock)||50,notes:r.notes||'',tradeName:r.trade_name||'',maxStock:r.max_stock==null?null:parseFloat(r.max_stock),unitCost:r.unit_cost==null?null:parseFloat(r.unit_cost),supplier:r.supplier||'',barcode:r.barcode||'',leadDays:r.lead_days==null?null:parseFloat(r.lead_days),safetyDays:r.safety_days==null?null:parseFloat(r.safety_days),createdAt:r.created_at||new Date().toISOString()}));
       }
-      movements=mRows.map(r=>({id:r.id,serial:parseInt(r.serial)||0,type:r.type,itemId:r.item_id,itemName:r.item_name,qty:parseFloat(r.qty)||0,docNo:r.doc_no,party:r.party,staffId:r.staff_id||'',staffName:r.staff_name,date:r.date,notes:r.notes||'',expiry:r.expiry||'',unitCost:r.unit_cost==null?null:parseFloat(r.unit_cost),supplier:r.supplier||'',createdAt:r.created_at||new Date().toISOString()}));
+      movements=mRows.map(r=>({id:r.id,serial:parseInt(r.serial)||0,type:r.type,itemId:r.item_id,itemName:r.item_name,qty:parseFloat(r.qty)||0,docNo:r.doc_no,party:r.party,staffId:r.staff_id||'',staffName:r.staff_name,date:r.date,notes:r.notes||'',expiry:'',unitCost:r.unit_cost==null?null:parseFloat(r.unit_cost),supplier:r.supplier||'',createdAt:r.created_at||new Date().toISOString()}));
       movCounter=movements.length?Math.max(...movements.map(m=>m.serial)):0;
     }
     const act=document.querySelector('.page.active');
@@ -3273,7 +3253,7 @@ async function loadFromSupabase(){
       type:r.type,itemId:r.item_id,itemName:r.item_name,
       qty:parseFloat(r.qty)||0,docNo:r.doc_no,
       party:r.party,staffId:r.staff_id||'',staffName:r.staff_name,
-      date:r.date,notes:r.notes||'',expiry:r.expiry||'',unitCost:r.unit_cost==null?null:parseFloat(r.unit_cost),supplier:r.supplier||'',
+      date:r.date,notes:r.notes||'',expiry:'',unitCost:r.unit_cost==null?null:parseFloat(r.unit_cost),supplier:r.supplier||'',
       createdAt:r.created_at||new Date().toISOString()
     }));
     staff=sRows.map(r=>({
@@ -3533,7 +3513,7 @@ function printSelectedMovs(){
 function selectDuplicateMovs(){
   const groups=new Map();
   movements.forEach(function(m){
-    const key=[m.type,m.itemId,String(m.qty),String(m.docNo||'').trim(),String(m.party||'').trim(),String(m.staffId||m.staffName||'').trim(),m.date,String(m.notes||'').trim(),String(m.expiry||'').trim()].join('|');
+    const key=[m.type,m.itemId,String(m.qty),String(m.docNo||'').trim(),String(m.party||'').trim(),String(m.staffId||m.staffName||'').trim(),m.date,String(m.notes||'').trim()].join('|');
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(m);
   });
@@ -3754,17 +3734,10 @@ function dxOpen(kind){
   else if(kind==='zero'){title='أصناف نافذة';rows=items.filter(i=>i.stock<=0);}
   else if(kind==='low'){title='أصناف منخفضة (غير نافذة)';rows=items.filter(i=>i.stock>0&&i.stock<=i.minStock);}
   else if(kind==='short'){title='رصيد يكفي أقل من 30 يوم';rows=items.filter(i=>{const c=dxCover(i);return i.stock>0&&c!==null&&c<30;});cols='short';}
-  else if(kind==='expiry'){title='صلاحيات خلال 30 يوم';cols='expiry';}
   else if(kind.indexOf('grp:')===0){const g=kind.slice(4);title=GROUP_LBL[g]||'';rows=items.filter(i=>itemGroup(i)===g);}
   rows.sort((a,b)=>(a.page||0)-(b.page||0));
   let html='';
-  if(cols==='expiry'){
-    const soon=new Date();soon.setDate(soon.getDate()+30);const ss=soon.toISOString().split('T')[0];const now=new Date();const ex=[];
-    items.filter(i=>itemNeedsExpiry(i.id)).forEach(i=>{Object.entries(calcBatchStock(i.id)).forEach(([e,q])=>{if(e&&e!=='__nodate__'&&e<=ss&&q>0)ex.push({i,e,q});});});
-    ex.sort((a,b)=>a.e.localeCompare(b.e));
-    html=ex.length?'<table><tr><th>الصنف</th><th>تاريخ الصلاحية</th><th>الكمية</th><th>المتبقي</th></tr>'+ex.map(x=>{const d=Math.ceil((new Date(x.e)-now)/864e5);return '<tr class="dxr" onclick="dxItem(\''+x.i.id+'\')"><td>'+dxName(x.i.name)+'</td><td>'+dxEsc(x.e)+'</td><td class="n">'+dxN(x.q)+'</td><td>'+(d<=0?'منتهية':d+' يوم')+'</td></tr>';}).join('')+'</table>':'<div class="none">لا توجد صلاحيات قريبة</div>';
-    document.getElementById('dxdCount').textContent=ex.length+' دفعة';
-  }else{
+  {
     document.getElementById('dxdCount').textContent=rows.length+' صنف';
     const head=cols==='short'?'<th>المعدل الشهري</th><th>يكفي (يوم)</th>':'<th>الحد الأدنى</th><th>الوحدة</th><th>التصنيف</th><th>الحالة</th>';
     html=rows.length?'<table><tr><th>ص</th><th>الصنف</th><th>الرصيد</th>'+head+'</tr>'+rows.map(i=>{
@@ -3784,11 +3757,6 @@ function bellAlerts(){
   var zero=items.filter(i=>i.stock<=0), low=items.filter(i=>i.stock>0&&i.stock<=i.minStock);
   if(zero.length) out.push({ic:'⛔',t:zero.length+' صنف نافذ',s:zero.slice(0,3).map(i=>i.name).join('، ')+(zero.length>3?' ...':''),go:"dxOpen('zero')",c:'z'});
   if(low.length) out.push({ic:'⚠️',t:low.length+' صنف تحت الحد الأدنى',s:low.slice(0,3).map(i=>i.name).join('، ')+(low.length>3?' ...':''),go:"dxOpen('low')",c:'w'});
-  try{
-    var soon=new Date();soon.setDate(soon.getDate()+30);var ss=soon.toISOString().split('T')[0];var n=0,exp=0;
-    items.filter(i=>itemNeedsExpiry(i.id)).forEach(i=>{Object.entries(calcBatchStock(i.id)).forEach(([e,q])=>{if(e&&e!=='__nodate__'&&e<=ss&&q>0){n++;if(e<new Date().toISOString().split('T')[0])exp++;}});});
-    if(n) out.push({ic:'⏳',t:n+' دفعة صلاحيتها خلال 30 يوم',s:exp?exp+' منها منتهية':'',go:"dxOpen('expiry')",c:'w'});
-  }catch(e){}
   try{
     if(talafRecords&&talafRecords.length){var old=talafRecords.filter(r=>talafAgeDays(r)>TALAF_OLD_DAYS).length;out.push({ic:'♻️',t:talafRecords.length+' تالف بانتظار التبديل',s:old?old+' منها متأخرة':'',go:"gotoPage('talaf')",c:'w'});}
   }catch(e){}
@@ -3906,7 +3874,7 @@ window.addEventListener('resize', function(){
 
 // كل صف فيه اسم صنف جنبه رقم: مسافة مضمونة، الاسم بيتقص بالثلاث نقط، والرقم مايلزقش فيه
 function rxTidyDash(){
-  ['#dashOut','#dashOver','#dashStale','#dashLow','#dashTopItems','#dashExpiry'].forEach(function(sel){
+  ['#dashOut','#dashOver','#dashStale','#dashLow','#dashTopItems'].forEach(function(sel){
     document.querySelectorAll(sel+'>div').forEach(function(row){
       var rows=[];
       if(getComputedStyle(row).display==='flex') rows.push(row);
@@ -4005,32 +3973,6 @@ function renderDash(){
           </div>
         </div>`;}).join('')
     :`<div style="padding:12px 14px;font-size:12px;color:var(--text2)">لا توجد حركات هذا الشهر</div>`;
-
-  // ══ تنبيه الصلاحيات القريبة (30 يوم) ══
-  const soon=new Date(); soon.setDate(soon.getDate()+30);
-  const soonStr=soon.toISOString().split('T')[0];
-  const expiryAlerts=[];
-  items.filter(i=>itemNeedsExpiry(i.id)).forEach(i=>{
-    const batches=calcBatchStock(i.id);
-    Object.entries(batches).forEach(([exp,qty])=>{
-      if(exp&&exp!=='__nodate__'&&exp<=soonStr&&qty>0){
-        expiryAlerts.push({item:i,exp,qty});
-      }
-    });
-  });
-  expiryAlerts.sort((a,b)=>a.exp.localeCompare(b.exp));
-  document.getElementById('dashExpiry').innerHTML=expiryAlerts.length
-    ?expiryAlerts.map(a=>{
-        const daysLeft=Math.ceil((new Date(a.exp)-now)/(1000*60*60*24));
-        const color=daysLeft<=7?'var(--red)':daysLeft<=15?'var(--amber)':'var(--text2)';
-        return`<div style="padding:7px 14px;border-bottom:1px solid var(--border)">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span style="font-size:12px"><span style="color:var(--teal);margin-left:4px">ص${a.item.page}</span>${rxEsc(a.item.name)}</span>
-            <span style="font-size:11px;color:${color};font-weight:700">${daysLeft<=0?'منتهية':daysLeft+' يوم'}</span>
-          </div>
-          <div style="font-size:10px;color:var(--text3);margin-top:1px">صلاحية: ${a.exp} · رصيد: ${a.qty.toLocaleString()} ${rxEsc(a.item.unit)}</div>
-        </div>`;}).join('')
-    :`<div style="padding:12px 14px;font-size:12px;color:var(--text2)">✅ لا توجد صلاحيات قريبة</div>`;
 
   // ══ آخر 5 حركات ══
   const recent=[...movements].sort((a,b)=>(b.serial||0)-(a.serial||0)).slice(0,5);
@@ -4145,75 +4087,12 @@ function onMovTypeChange(){
   fillPartyDropdown();
 }
 
-function itemNeedsExpiry(itemId){
-  const expiryNames = [
-    // دايبيبتفين (كل الأحجام والهجاءات)
-    'دايبيبت','دايبيپت','dipeptiven','dipept',
-    // تادينوميرز
-    'تادينوميرز','تادينوميرس','tadinomers',
-    // سموفكابيفين (النوعين 1904 و1206)
-    'سموفكابيفين','سموفكابيفن','smoflipid','smof',
-    // كيدمن
-    'كيدمن','كيدمين','kidmin',
-    // أميبارين
-    'اميبارين','أميبارين','amiparen',
-    // امينوليبان
-    'امينوليبان','أمينوليبان','aminoliban',
-  ];
-  const item = items.find(i=>i.id===itemId);
-  if(!item) return false;
-  return expiryNames.some(function(n){ return item.name.includes(n); });
-}
-
-function updateExpiryVisibility(){
-  const t=document.getElementById('fMovType').value;
-  const itemId=document.getElementById('fMovItem').value;
-  const dateWrap=document.getElementById('expiryDateWrap');
-  const selWrap=document.getElementById('expirySelectWrap');
-  const needsExpiry=itemNeedsExpiry(itemId);
-
-  // أخفِ الاتنين أولاً
-  if(dateWrap) dateWrap.style.display='none';
-  if(selWrap) selWrap.style.display='none';
-
-  if(!needsExpiry) return; // الصنف مش محتاج تاريخ صلاحية
-
-  if(t==='وارد'){
-    if(dateWrap) dateWrap.style.display='block';
-  } else {
-    if(selWrap){
-      selWrap.style.display='block';
-      fillExpirySelect(itemId);
-    }
-  }
-}
-
+function itemNeedsExpiry(itemId){ return false; }
+function updateExpiryVisibility(){}
 function calcBatchStock(itemId){
   const item=items.find(i=>i.id===itemId);
-  if(!item) return {};
-  const batches={};
-  movements.filter(m=>m.itemId===itemId).forEach(function(m){
-    const key=m.expiry||'__nodate__';
-    batches[key]=(batches[key]||0)+((m.type==='وارد'?1:-1)*(Number(m.qty)||0));
-  });
-  const total=Math.max(0,Number(item.stock)||0);
-  Object.keys(batches).forEach(function(k){ if(batches[k]<=0) delete batches[k]; });
-  let sum=Object.values(batches).reduce((a,v)=>a+v,0);
-  if(sum>total){
-    // مجموع الدفعات لا يتجاوز الرصيد أبدًا: نقلل الفائض من بدون تاريخ ثم أبعد صلاحية
-    let excess=sum-total;
-    const order=Object.keys(batches).sort(function(a,b){
-      if(a==='__nodate__')return -1; if(b==='__nodate__')return 1; return b.localeCompare(a);
-    });
-    order.forEach(function(k){
-      if(excess<=0)return;
-      const cut=Math.min(batches[k],excess); batches[k]-=cut; excess-=cut;
-      if(batches[k]<=0)delete batches[k];
-    });
-    sum=Object.values(batches).reduce((a,v)=>a+v,0);
-  }
-  if(total>sum) batches['__nodate__']=(batches['__nodate__']||0)+(total-sum);
-  return batches;
+  const total=item?Math.max(0,Number(item.stock)||0):0;
+  return total>0?{'__nodate__':total}:{};
 }
 // تحويل خريطة الدفعات (من calcBatchStock) إلى مصفوفة {expiry, qty}
 // expiry='' تعني "بدون تاريخ صلاحية" (بدل __nodate__ المستخدمة داخلياً في calcBatchStock)
@@ -4231,9 +4110,7 @@ function computeItemBatches(item){
 }
 
 // تسمية عرض لدفعة/تاريخ صلاحية معين، تُستخدم في رسائل التنبيه
-function batchLabel(expiry){
-  return expiry ? ('صلاحية '+expiry) : 'بدون تاريخ صلاحية';
-}
+function batchLabel(expiry){ return 'الرصيد الكلي'; }
 
 // السنة المالية لحركة بتاريخ معين (لا يوجد إعداد لبداية سنة مالية مخصصة حالياً،
 // فتُستخدم السنة الميلادية كقيمة افتراضية آمنة)
@@ -4267,7 +4144,6 @@ function bulkRowHtml(rowIdx){
       </div>
     </div>
     <div class="bulk-batches" style="margin-top:6px"></div>
-    <button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px;font-size:11px" onclick="addBulkBatchRow(this)">➕ إضافة دفعة/تاريخ آخر</button>
   </div>`;
 }
 
@@ -4403,13 +4279,8 @@ async function rxRefreshItemStock(item){
 //       'batch'     = دفعة صلاحية موجودة في سجل الحركات
 //       'remainder' = صنف بيتتبع بالصلاحية ومن غير دفعة مختارة → الفرق بين الرصيد ومجموع الدفعات
 function rxLineAvailability(item,expiry){
-  if(!item) return {available:0,total:0,mode:'none'};
-  const total=rxItemTotalStock(item);
-  const batches=computeItemBatches(item);
-  const sum=batches.reduce(function(s,b){ return s+(Number(b.qty)||0); },0);
-  if(!itemNeedsExpiry(item.id)) return {available:total,total:total,mode:'stock'};
-  const b=batches.find(function(x){ return (x.expiry||'')===(expiry||''); });
-  return {available:b?(Number(b.qty)||0):0,total:total,mode:expiry?'batch':'nodate'};
+  const total=item?Math.max(0,Number(item.stock)||0):0;
+  return {available:total,total:total,mode:'stock'};
 }
 
 function rxBulkIsInbound(){
@@ -4460,7 +4331,7 @@ function rxBulkReadRequest(){
     if(!map[itemId]) map[itemId]={itemId:itemId,itemName:item.name,unit:item.unit||'زجاجة',parts:[]};
     parts.forEach(function(p){
       const e=map[itemId].parts.find(function(x){ return x.expiry===p.expiry; });
-      if(e) e.qty+=p.qty; else map[itemId].parts.push({expiry:p.expiry,qty:p.qty});
+      if(e) e.qty+=p.qty; else map[itemId].parts.push({expiry:'',qty:p.qty});
     });
   }
   const list=Object.values(map);
@@ -4468,13 +4339,7 @@ function rxBulkReadRequest(){
   for(const it of list){
     const item=items.find(i=>i.id===it.itemId);
     for(const part of it.parts){
-      if(!rxValidQty(part.qty)){ alertEl.innerHTML=`<div class="alert alert-red">⚠️ كمية «${rxEsc(it.itemName)}» لازم تكون عددًا صحيحًا أكبر من صفر</div>`; return null; }
-      if(inbound&&item&&itemNeedsExpiry(item.id)){
-        if(!part.expiry){ alertEl.innerHTML=`<div class="alert alert-red">⚠️ اكتب تاريخ صلاحية «${rxEsc(it.itemName)}»</div>`; return null; }
-        if(part.expiry<new Date().toISOString().slice(0,10)){ alertEl.innerHTML=`<div class="alert alert-red">⚠️ تاريخ صلاحية «${rxEsc(it.itemName)}» منتهي</div>`; return null; }
-      }
-      if(!inbound&&part.expiry&&part.expiry<new Date().toISOString().slice(0,10)){ alertEl.innerHTML=`<div class="alert alert-red">⚠️ دفعة «${rxEsc(it.itemName)}» منتهية الصلاحية ولا تُصرف</div>`; return null; }
-    }
+      if(!rxValidQty(part.qty)){ alertEl.innerHTML=`<div class="alert alert-red">⚠️ كمية «${rxEsc(it.itemName)}» لازم تكون عددًا صحيحًا أكبر من صفر</div>`; return null; }    }
   }
   const req={kind:inbound?'وارد':'صرف',docNo:docNo,party:party,staffId:staffId,staffName:staffMem.name,date:date,notes:notes,items:list};
   rxReqIdem(req); return req;
@@ -4495,7 +4360,7 @@ async function rxValidateIssueRequest(req){
       const available=Math.max(0,Math.min(a.available-usedKey,a.total-usedItem));
       if(part.qty>available){
         blocked.push({
-          itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',expiry:part.expiry||'',qty:part.qty,
+          itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',expiry:'',qty:part.qty,
           available:available,total:a.total,
           reason:`المطلوب ${part.qty.toLocaleString()} ${item.unit||''} — المتاح ${available.toLocaleString()} ${item.unit||''}`+
                  (part.expiry?' من '+batchLabel(part.expiry):'')+
@@ -4525,7 +4390,7 @@ async function rxExecuteIssue(req){
         id:'mov_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
         serial,type:'صرف',itemId:item.id,itemName:item.name,
         qty:p.qty,docNo:req.docNo,party:req.party,staffId:req.staffId,staffName:req.staffName,
-        date:req.date,notes:req.notes,expiry:p.expiry,unitCost:(p.unitCost!=null?p.unitCost:req.unitCost),supplier:p.supplier||req.supplier||'',
+        date:req.date,notes:req.notes,expiry:'',unitCost:(p.unitCost!=null?p.unitCost:req.unitCost),supplier:p.supplier||req.supplier||'',
         archived:false,fiscalYear:getFiscalYear(req.date),createdAt:createdAt
       };
       try{
@@ -4561,7 +4426,7 @@ async function rxExecuteBulkInbound(req){
         id:'mov_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
         serial,type:'وارد',itemId:item.id,itemName:item.name,
         qty:p.qty,docNo:req.docNo,party:req.party,staffId:req.staffId,staffName:req.staffName,
-        date:req.date,notes:req.notes,expiry:p.expiry,unitCost:(p.unitCost!=null?p.unitCost:req.unitCost),supplier:p.supplier||req.supplier||'',
+        date:req.date,notes:req.notes,expiry:'',unitCost:(p.unitCost!=null?p.unitCost:req.unitCost),supplier:p.supplier||req.supplier||'',
         archived:false,fiscalYear:getFiscalYear(req.date),createdAt:createdAt
       };
       try{
@@ -4679,6 +4544,22 @@ async function saveBulkOrder(){
 // ═══════════════════ سلة الحركات المعلقة ═══════════════════
 // الإذن اللي بيتوقف بسبب نقص رصيد بيتحفظ هنا كامل بتفاصيله، من غير أي خصم من أي رصيد،
 // لحد ما يراجع الرصيد ويعيد المحاولة أو يعدّل الأصناف.
+function rxNormalizeReqNoExpiry(req){
+  if(!req||!Array.isArray(req.items))return req;
+  req.items=req.items.map(function(it){
+    var qty=(it.parts||[]).reduce(function(a,x){return a+(Number(x.qty)||0);},0);
+    var part={expiry:'',qty:qty};
+    var first=(it.parts||[])[0]||{};
+    if(first.unitCost!=null)part.unitCost=first.unitCost;
+    if(first.supplier)part.supplier=first.supplier;
+    return Object.assign({},it,{parts:[part]});
+  });
+  return req;
+}
+function rxNormalizePendingNoExpiry(list){
+  (list||[]).forEach(function(p){ if(p){rxNormalizeReqNoExpiry(p.req); (p.blocked||[]).forEach(function(b){if(b)b.expiry='';});} });
+  return list;
+}
 let pendingMoves=[];
 const RX_PENDING_KEY='rx_pending_moves';
 let editingPendingId='';
@@ -4687,7 +4568,7 @@ var rxPendingTomb={}; try{rxPendingTomb=JSON.parse(localStorage.getItem('rx_pend
 function rxPendingLoad(){
   try{
     const v=JSON.parse(localStorage.getItem(RX_PENDING_KEY)||'[]');
-    pendingMoves=Array.isArray(v)?v.filter(function(x){ return x&&x.id&&x.req&&!rxPendingTomb[x.id]; }):[];
+    pendingMoves=rxNormalizePendingNoExpiry(Array.isArray(v)?v.filter(function(x){ return x&&x.id&&x.req&&!rxPendingTomb[x.id]; }):[]);
   }catch(e){ pendingMoves=[]; }
   return pendingMoves;
 }
@@ -4697,7 +4578,7 @@ function rxPendingMerge(remote){
     if(!x||!x.id||!x.req||rxPendingTomb[x.id])return;
     if(!map[x.id]||String(x.updatedAt||x.createdAt||'')>=String(map[x.id].updatedAt||map[x.id].createdAt||''))map[x.id]=x;
   });
-  pendingMoves=Object.values(map).sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))});
+  pendingMoves=rxNormalizePendingNoExpiry(Object.values(map)).sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))});
   try{localStorage.setItem(RX_PENDING_KEY,JSON.stringify(pendingMoves));localStorage.setItem('rx_pending_tombstones',JSON.stringify(rxPendingTomb));}catch(e){}
   return pendingMoves;
 }
@@ -4726,6 +4607,7 @@ function rxPendingNextNo(){
   return String(mx+1).padStart(3,'0');
 }
 async function rxPendingAdd(req,blocked){
+  rxNormalizeReqNoExpiry(req); (blocked||[]).forEach(function(b){if(b)b.expiry='';});
   const now=new Date().toISOString();
   const p={id:'pend_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),no:rxPendingNextNo(),createdAt:now,updatedAt:now,status:'pending',req:req,blocked:blocked||[],tries:1,reserve:!!(window.RX_V9_SETTINGS&&RX_V9_SETTINGS.reservePending),createdBy:(typeof rxActor==='function'?rxActor():'')};
   pendingMoves.unshift(p);
@@ -4783,7 +4665,7 @@ function renderPending(){
   list.innerHTML=pendingMoves.map(function(p){
     const r=p.req||{};
     const rows=(r.items||[]).map(function(it){
-      const parts=(it.parts||[]).map(function(x){ return (x.expiry?x.expiry:'بدون تاريخ')+' × '+x.qty; }).join(' + ');
+      const parts=(it.parts||[]).map(function(x){ return '× '+x.qty; }).join(' + ');
       const b=(p.blocked||[]).find(function(x){ return x.itemId===it.itemId; });
       return `<tr><td style="padding:6px 8px;border-bottom:1px solid var(--border)">${rxEsc(it.itemName)}</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;direction:ltr">${rxEsc(parts)}</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);color:var(--amber)">${b?rxEsc(b.reason):'—'}</td></tr>`;
     }).join('');
@@ -4995,49 +4877,21 @@ async function saveMovement(){
     // رصيد حقيقي من القاعدة قبل أي فحص
     try{ item.stock=await sbFetchItemStock(item.id); }catch(e){
       // غير متصل: نحفظ الحركة في طابور على الجهاز وتُرسل بترتيبها عند عودة الاتصال (الرصيد لا يتغير محلياً)
-      let _ex=''; if(itemNeedsExpiry(itemId)){ if(type==='وارد'){ _ex=document.getElementById('fMovExpiry').value||''; } else { const _es=document.getElementById('fMovExpirySelect'); const _ev=_es?_es.value:''; _ex=_ev==='__nodate__'?'':_ev; } }
-      const q=rxQueueMov({type,itemId,itemName:item.name,qty,docNo,party,staffId,staffName:staffMem.name,date,notes,expiry:_ex});
+      const q=rxQueueMov({type,itemId,itemName:item.name,qty,docNo,party,staffId,staffName:staffMem.name,date,notes,expiry:''});
       if(q){ clearMovForm(); alertEl.innerHTML=`<div class="alert alert-blue">📡 لا يوجد اتصال: تم حفظ الحركة في الطابور (${rxQ.length} بالانتظار). ستُرسل تلقائياً بترتيبها عند عودة الاتصال، والرصيد لن يتغير قبل ذلك.</div>`; return; }
       throw new Error('لا يوجد اتصال بقاعدة البيانات — لم يتم تسجيل الحركة');
     }
 
     if(type==='صرف'){
-      if(itemNeedsExpiry(itemId)){
-        const expirySelEl=document.getElementById('fMovExpirySelect');
-        const selOpt=expirySelEl?expirySelEl.options[expirySelEl.selectedIndex]:null;
-        const batchStock=selOpt&&selOpt.dataset.stock?parseInt(selOpt.dataset.stock):item.stock;
-        if(qty>batchStock){
-          const _expiry=(expirySelEl&&expirySelEl.value&&expirySelEl.value!=='__nodate__')?expirySelEl.value:'';
-          const req={kind:'صرف',docNo:docNo,party:party,staffId:staffId,staffName:staffMem.name,date:date,notes:notes,items:[{itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',parts:[{expiry:_expiry,qty:qty}]}]};
-          const pend=await rxPendingAdd(req,[{itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',expiry:_expiry,qty:qty,available:batchStock,total:item.stock,reason:'المطلوب '+qty.toLocaleString()+' — المتاح في الدفعة '+batchStock.toLocaleString()}]);
-          clearMovForm(); try{renderPending();}catch(e){}
-          alertEl.innerHTML='<div class="alert alert-amber">⚠️ الكمية أكبر من رصيد الدفعة، فالطلب كله اتحجز في <b>الحركات المعلقة</b> برقم '+rxEsc(pend.no)+' من غير خصم أي رصيد. عدّله أو اعتمده بعد إضافة الرصيد من سجل الحركات.</div>';
-          return;
-        }
-      }
       if(qty>item.stock){
-        let _expiry='';
-        if(itemNeedsExpiry(itemId)){ const _es=document.getElementById('fMovExpirySelect'); const _ev=_es?_es.value:''; _expiry=_ev==='__nodate__'?'':_ev; }
-        const req={kind:'صرف',docNo:docNo,party:party,staffId:staffId,staffName:staffMem.name,date:date,notes:notes,items:[{itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',parts:[{expiry:_expiry,qty:qty}]}]};
-        const pend=await rxPendingAdd(req,[{itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',expiry:_expiry,qty:qty,available:Math.max(0,item.stock),total:item.stock,reason:'المطلوب '+qty.toLocaleString()+' — المتاح '+Math.max(0,item.stock).toLocaleString()}]);
+        const req={kind:'صرف',docNo:docNo,party:party,staffId:staffId,staffName:staffMem.name,date:date,notes:notes,items:[{itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',parts:[{expiry:'',qty:qty}]}]};
+        const pend=await rxPendingAdd(req,[{itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',expiry:'',qty:qty,available:Math.max(0,item.stock),total:item.stock,reason:'المطلوب '+qty.toLocaleString()+' — المتاح '+Math.max(0,item.stock).toLocaleString()}]);
         clearMovForm(); try{renderPending();}catch(e){}
         alertEl.innerHTML='<div class="alert alert-amber">⚠️ الكمية أكبر من الرصيد، فالطلب كله اتحجز في <b>الحركات المعلقة</b> برقم '+rxEsc(pend.no)+' من غير خصم أي رصيد. عدّله أو اعتمده بعد إضافة الرصيد من سجل الحركات.</div>';
         return;
       }
-    }
+    } 
     let expiry='';
-    if(itemNeedsExpiry(itemId)){
-      if(type==='وارد'){
-        expiry=document.getElementById('fMovExpiry').value||'';
-        if(!expiry){alertEl.innerHTML='<div class="alert alert-red">⚠️ اكتب تاريخ الصلاحية</div>';return;}
-        if(expiry<new Date().toISOString().slice(0,10)){alertEl.innerHTML='<div class="alert alert-red">⚠️ تاريخ الصلاحية منتهي</div>';return;}
-      } else {
-        const exSel=document.getElementById('fMovExpirySelect');
-        const exVal=exSel?exSel.value:'';
-        expiry=(exVal==='__nodate__'||exVal==='__NONE__')?'':exVal;
-        if(expiry&&expiry<new Date().toISOString().slice(0,10)){alertEl.innerHTML='<div class="alert alert-red">⚠️ الدفعة منتهية الصلاحية ولا تُصرف</div>';return;}
-      }
-    }
     if(!rxValidQty(qty)){alertEl.innerHTML='<div class="alert alert-red">⚠️ الكمية لازم تكون عددًا صحيحًا أكبر من صفر</div>';return;}
     const _uc=document.getElementById('fMovUnitCost'),_sup=document.getElementById('fMovSupplier'); const atomicReq={kind:type,docNo:docNo,party:party,staffId:staffId,staffName:staffMem.name,date:date,notes:notes,unitCost:_uc&&_uc.value!==''?Number(_uc.value):(item.unitCost==null?null:item.unitCost),supplier:_sup?_sup.value.trim():(item.supplier||''),items:[{itemId:item.id,itemName:item.name,unit:item.unit||'زجاجة',parts:[{expiry:expiry,qty:qty}]}]};
     rxReqIdem(atomicReq);
@@ -5812,7 +5666,7 @@ async function importBackup(event){
       inventorySessions=Array.isArray(backup.inventorySessions)?backup.inventorySessions:[];
       movCounter=Math.max(parseInt(backup.movCounter)||0,...movements.map(m=>m.serial||0),0);
       const itemRows=items.map(i=>({id:i.id,name:String(i.name),page:i.page,stock:i.stock,unit:i.unit||'زجاجة',min_stock:i.minStock||(settings&&settings.minStock)||50,notes:i.notes||'',trade_name:i.tradeName||'',max_stock:i.maxStock==null?null:i.maxStock,unit_cost:i.unitCost==null?null:i.unitCost,supplier:i.supplier||'',barcode:i.barcode||'',lead_days:i.leadDays==null?null:i.leadDays,safety_days:i.safetyDays==null?null:i.safetyDays}));
-      const movRows=movements.map(m=>({id:m.id,serial:m.serial,type:m.type,item_id:m.itemId,item_name:m.itemName||'',qty:m.qty,doc_no:m.docNo||'',party:m.party||'',staff_id:m.staffId||'',staff_name:m.staffName||'',date:m.date,notes:m.notes||'',expiry:m.expiry||'',unit_cost:m.unitCost==null?null:m.unitCost,supplier:m.supplier||''}));
+      const movRows=movements.map(m=>({id:m.id,serial:m.serial,type:m.type,item_id:m.itemId,item_name:m.itemName||'',qty:m.qty,doc_no:m.docNo||'',party:m.party||'',staff_id:m.staffId||'',staff_name:m.staffName||'',date:m.date,notes:m.notes||'',expiry:'',unit_cost:m.unitCost==null?null:m.unitCost,supplier:m.supplier||''}));
       const staffRows=staff.map(s=>({id:s.id,name:s.name,role:s.role||'صيدلاني',phone:s.phone||''}));
       const ri=await rxBatchUpsert('items',itemRows), rm=await rxBatchUpsert('movements',movRows), rs=await rxBatchUpsert('staff',staffRows);
       if(inventorySessions.length){ try{ await sbSaveInventory(); }catch(x){} }
@@ -6190,7 +6044,7 @@ function openEditMov(movId){
   document.getElementById('emParty').value=mov.party;
   document.getElementById('emDate').value=mov.date;
   document.getElementById('emNotes').value=mov.notes||'';
-  document.getElementById('emExpiry').value=mov.expiry||'';
+  
   // تعبئة قائمة الأصناف
   const sortedItems=[...items].sort((a,b)=>a.page-b.page);
   document.getElementById('emItem').innerHTML=sortedItems.map(i=>`<option value="${i.id}">${i.page} — ${rxEsc(i.name)}</option>`).join('');
@@ -6224,7 +6078,7 @@ async function saveEditMov(){
   let newNotes=document.getElementById('emNotes').value.trim();
   if(!rxValidQty(newQty)){alert('الكمية لازم تكون عددًا صحيحًا أكبر من صفر');return;}
   if(!newDoc||!newParty||!newDate){alert('يرجى تعبئة الحقول المطلوبة');return;}
-  const newExpiry=document.getElementById('emExpiry').value||'';
+  const newExpiry='';
   const oldItem=items.find(i=>i.id===mov.itemId);
   const newItem=items.find(i=>i.id===newItemId);
   const staffMem=staff.find(s=>s.id===newStaffId);
@@ -8255,13 +8109,13 @@ async function rxDeleteUser(id){
 // القواعد: الرصيد سيرفري (compare-and-set) فلا يتغير محلياً أثناء الانقطاع. الطابور بيحفظ نية الحركة فقط،
 // ويُنفَّذ بالترتيب عند عودة الاتصال بنفس مسار الحفظ الطبيعي. الصرف اللي هيخلي الرصيد سالباً أو أي حركة
 // موجودة بالفعل على الخادم ما تتنفذش تلقائياً؛ بتتعلّم "تعارض" وتحتاج قرار المستخدم. يشمل الحركات المفردة فقط.
-var rxQ=[]; try{ rxQ=JSON.parse(localStorage.getItem('rx_offline_queue')||'[]')||[]; }catch(e){ rxQ=[]; }
+var rxQ=[]; try{ rxQ=(JSON.parse(localStorage.getItem('rx_offline_queue')||'[]')||[]).map(function(e){return Object.assign({},e,{expiry:''});}); }catch(e){ rxQ=[]; }
 var _rxQBusy=false;
 function rxQSave(){ try{ localStorage.setItem('rx_offline_queue',JSON.stringify(rxQ)); }catch(e){} rxQUpdate(); }
 function rxQUpdate(){ var c=document.getElementById('rxQChip'); if(!c) return; var n=rxQ.length; c.style.display=n?'flex':'none'; var e=document.getElementById('rxQN'); if(e) e.textContent=n; var bad=rxQ.filter(function(x){return x.status==='conflict'}).length; c.style.background=bad?'#FEF2F2':'#FFF7E6'; c.style.borderColor=bad?'#DC2626':'#F59E0B'; try{ refreshBell(); }catch(e2){} }
 function rxQueueMov(m){
   try{
-    var q=Object.assign({qid:'q'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),id:'mov_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),status:'pending',reason:'',user:rxActor(),queuedAt:new Date().toISOString()},m);
+    m=Object.assign({},m,{expiry:''}); var q=Object.assign({qid:'q'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),id:'mov_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),status:'pending',reason:'',user:rxActor(),queuedAt:new Date().toISOString()},m);
     rxQ.push(q); rxQSave(); try{ rxLog('طابور غير متصل','حركة '+q.type+' · '+q.itemName+' · '+q.qty+' (بانتظار الإرسال)'); }catch(e){} return q;
   }catch(e){ return null; }
 }
@@ -8278,7 +8132,7 @@ async function rxReplayQueue(manual){
       if(exists.length){ e.status='conflict'; e.reason='الحركة موجودة على الخادم بالفعل، راجع الرصيد قبل إعادة التنفيذ'; continue; }
       if(e.type==='صرف'&&e.qty>fresh&&!e.force){ e.status='conflict'; e.reason='الرصيد الحالي ('+fresh+') أقل من الكمية ('+e.qty+')'; continue; }
       var serial; try{ serial=await nextSerial(); }catch(err){ stopped=true; break; }
-      var mov={id:e.id,serial:serial,type:e.type,itemId:e.itemId,itemName:item.name,qty:e.qty,docNo:e.docNo,party:e.party,staffId:e.staffId,staffName:e.staffName,date:e.date,notes:e.notes,expiry:e.expiry,createdAt:e.queuedAt};
+      var mov={id:e.id,serial:serial,type:e.type,itemId:e.itemId,itemName:item.name,qty:e.qty,docNo:e.docNo,party:e.party,staffId:e.staffId,staffName:e.staffName,date:e.date,notes:e.notes,expiry:'',createdAt:e.queuedAt};
       var saved=false; try{ saved=await sbSaveMovement(mov); }catch(err){ saved=false; }
       if(!saved){ stopped=true; break; }
       await dedupeSerial(mov);
@@ -8372,7 +8226,7 @@ function rxBackupLater(){ try{localStorage.setItem('rx_bk_snooze',String(Date.no
 // ══════════ الإشعارات الذكية + التوجيه ══════════
 const RX_NTYPES=[
  ['zero','stock','⛔ المخزون','صنف نافذ','view'],['low','stock','⛔ المخزون','تحت الحد الأدنى','view'],['cover','stock','⛔ المخزون','رصيد يكفي أقل من 30 يوم','view'],
- ['exp_bad','expiry','⏳ الصلاحية','دفعات منتهية','view'],['exp_soon','expiry','⏳ الصلاحية','دفعات تنتهي خلال 30 يوم','view'],
+ 
  ['talaf','talaf','♻️ التوالف','تالف بانتظار التبديل','talaf_view'],
  ['reorder','orders','🛒 الطلبيات','اقتراحات إعادة الطلب','ord_view'],
  ['backup','system','💾 النظام','النسخة الاحتياطية متأخرة','set_backup'],['sync','system','💾 النظام','فشل المزامنة / انقطاع الاتصال','view'],['queue','system','💾 النظام','حركات في طابور الإرسال','mov_add']
@@ -8406,8 +8260,6 @@ function rxAlerts(){
   try{
     var today=new Date().toISOString().split('T')[0], soon=new Date(); soon.setDate(soon.getDate()+30); var ss=soon.toISOString().split('T')[0], n=0, exp=0;
     items.filter(function(i){return itemNeedsExpiry(i.id)}).forEach(function(i){ Object.entries(calcBatchStock(i.id)).forEach(function(e){ if(e[0]&&e[0]!=='__nodate__'&&e[0]<=ss&&e[1]>0){ if(e[0]<today) exp++; else n++; } }); });
-    if(exp) add('exp_bad','c','📅',exp+' دفعة منتهية الصلاحية','',"dxOpen('expiry')");
-    if(n) add('exp_soon','w','⏳',n+' دفعة صلاحيتها خلال 30 يوم','',"dxOpen('expiry')");
   }catch(e){}
   try{ if(talafRecords&&talafRecords.length){ var old=talafRecords.filter(function(r){return talafAgeDays(r)>TALAF_OLD_DAYS}).length; add('talaf',old?'c':'w','♻️',talafRecords.length+' تالف بانتظار التبديل',old?old+' منها متأخرة':'',"gotoPage('talaf')"); } }catch(e){}
   try{ var ro=rxReorderList(); if(ro.length) add('reorder','i','🛒',ro.length+' صنف يحتاج إعادة طلب','حسب المعدل الشهري وهدف التغطية',"rxReorderOpen()"); }catch(e){}
@@ -8492,7 +8344,7 @@ function rxMovTxt(x){ return '#'+(x.serial||'')+' '+x.type+' · '+x.itemName+' �
 function rxDiff(a,b,fn,withStock){
   var n=0,L=function(t,d){rxLog(t,d);n++;};
   Object.keys(b.m).forEach(function(id){ var y=b.m[id],x=a.m[id]; if(!x){ L('إضافة حركة',rxMovTxt(y)); } else {
-    var ch=[]; [['type','النوع'],['itemId','الصنف'],['qty','الكمية'],['date','التاريخ'],['party','الجهة'],['docNo','المستند'],['notes','ملاحظات'],['expiry','الصلاحية']].forEach(function(f){ if(String(x[f[0]]||'')!==String(y[f[0]]||'')) ch.push(f[1]+': '+(x[f[0]]||'—')+' ← '+(y[f[0]]||'—')); });
+    var ch=[]; [['type','النوع'],['itemId','الصنف'],['qty','الكمية'],['date','التاريخ'],['party','الجهة'],['docNo','المستند'],['notes','ملاحظات']].forEach(function(f){ if(String(x[f[0]]||'')!==String(y[f[0]]||'')) ch.push(f[1]+': '+(x[f[0]]||'—')+' ← '+(y[f[0]]||'—')); });
     if(ch.length) L('تعديل حركة','#'+(y.serial||'')+' '+y.itemName+' | '+ch.join(' ، ')); } });
   Object.keys(a.m).forEach(function(id){ if(!b.m[id]) L('حذف حركة',rxMovTxt(a.m[id])); });
   Object.keys(b.i).forEach(function(id){ var y=b.i[id],x=a.i[id]; if(!x){ L('إضافة صنف',y.name); } else {
@@ -8929,13 +8781,6 @@ function forecast(item,movs,opts){
   var suggested=Math.max(0,Math.ceil(target-available-pendingIn));
   return {daily:daily,weekly:daily*7,monthly:daily*30,last7:d7,last30:d30,last90:d90,trend:trend,stock:stock,reserved:reserved,available:available,daysCover:days,stockoutDate:isFinite(days)?isoDay(addDays(today,Math.floor(days))):null,target:Math.ceil(target),suggested:suggested,leadDays:lead,safetyDays:safety,horizonDays:horizon};
 }
-function fefoAllocate(batches,qty,today){
-  today=today||isoDay(Date.now());var left=Math.max(0,Math.ceil(num(qty))),out=[];
-  (batches||[]).filter(function(b){return num(b.qty)>0&&(!b.expiry||b.expiry>=today);}).sort(function(a,b){return (a.expiry||'9999-12-31').localeCompare(b.expiry||'9999-12-31');}).forEach(function(b){
-    if(left<=0)return;var take=Math.min(left,Math.floor(num(b.qty)));if(take>0){out.push({expiry:b.expiry||'',qty:take});left-=take;}
-  });
-  return {parts:out,short:left,ok:left===0};
-}
 function avgCost(item,movs){
   var q=0,v=0,last=null,lastDate='';
   (movs||[]).forEach(function(m){if(m.itemId!==item.id||m.type!=='وارد'||m.unitCost==null||num(m.unitCost)<0)return;q+=num(m.qty);v+=num(m.qty)*num(m.unitCost);if(String(m.date||'')>=lastDate){lastDate=m.date;last=num(m.unitCost);}});
@@ -8957,7 +8802,7 @@ function mergeById(a,b){
   return Object.values(m).sort(function(x,y){return String(y.createdAt||y.c||'').localeCompare(String(x.createdAt||x.c||''));});
 }
 function checksum(str){var h1=2166136261,h2=424242;for(var i=0;i<str.length;i++){h1^=str.charCodeAt(i);h1=Math.imul(h1,16777619);h2=(h2*33+str.charCodeAt(i))>>>0;}return (h1>>>0).toString(16)+'-'+h2.toString(16)+'-'+str.length;}
-var Pure={forecast:forecast,fefoAllocate:fefoAllocate,avgCost:avgCost,reservedMap:reservedMap,mergeReadState:mergeReadState,mergeById:mergeById,checksum:checksum};
+var Pure={forecast:forecast,avgCost:avgCost,reservedMap:reservedMap,mergeReadState:mergeReadState,mergeById:mergeById,checksum:checksum};
 if(typeof window==='undefined'||typeof document==='undefined'){globalThis.RxV9=Pure;return;}
 window.RxV9=Pure;
 
@@ -9005,20 +8850,7 @@ window.rxLineAvailability=function(item,expiry){
 window.rxV9ToggleReserve=async function(id){var p=(pendingMoves||[]).find(function(x){return x.id===id;});if(!p)return;p.reserve=!p.reserve;p.updatedAt=new Date().toISOString();await rxPendingPersist();renderPending();audit('حجز معلق',(p.reserve?'حجز':'إلغاء حجز')+' طلب معلق #'+p.no,null,{reserve:p.reserve});refreshBell();};
 function pendingInQty(itemId){var n=0;(pendingMoves||[]).forEach(function(p){if(p.req&&p.req.kind==='وارد')(p.req.items||[]).forEach(function(it){if(it.itemId===itemId)(it.parts||[]).forEach(function(x){n+=num(x.qty);});});});return n;}
 function itemForecast(i){var map=reservedMap(pendingMoves||[]);return forecast(i,movements,{reserved:map[i.id]||0,pendingIn:pendingInQty(i.id),horizonDays:S().forecastHorizonDays,leadDays:S().leadDays,safetyDays:S().safetyDays});}
-function expiryRows(){var today=isoDay(Date.now()),limit=isoDay(addDays(Date.now(),num(S().expiryWarnDays,30))),rows=[];
-  items.forEach(function(i){computeItemBatches(i).forEach(function(b){if(b.expiry&&b.qty>0&&b.expiry<=limit)rows.push({item:i,expiry:b.expiry,qty:b.qty,expired:b.expiry<today,days:Math.ceil((new Date(b.expiry)-new Date(today))/86400000)});});});
-  return rows.sort(function(a,b){return a.expiry.localeCompare(b.expiry);});}
-function fefoForItem(item,qty){return fefoAllocate(computeItemBatches(item),qty);}
-window.rxV9ApplyFEFO=function(){
-  var rows=document.querySelectorAll('#bulkRowsContainer .bulk-row'),changed=0;
-  rows.forEach(function(row){var sel=row.querySelector('.bulk-item-sel');if(!sel||!sel.value)return;var item=items.find(function(i){return i.id===sel.value;});if(!item||!itemNeedsExpiry(item.id)||rxBulkIsInbound())return;
-    var total=0;row.querySelectorAll('.bulk-qty-inp').forEach(function(x){total+=num(x.value);});if(total<=0)return;
-    var alloc=fefoForItem(item,total);if(!alloc.parts.length)return;
-    var cont=row.querySelector('.bulk-batches');cont.innerHTML='';
-    alloc.parts.forEach(function(p){cont.insertAdjacentHTML('beforeend',bulkBatchRowHtml(item.id,p.expiry,p.qty,false));});
-    changed++;});
-  alert(changed?'تم ترتيب '+changed+' صنف بطريقة FEFO (الأقرب انتهاءً أولاً).':'اكتب كمية صرف أولاً، وFEFO يعمل للأصناف المتتبعة بالصلاحية.');
-};
+function expiryRows(){return [];};
 
 function requestQty(req){return (req.items||[]).reduce(function(s,it){return s+(it.parts||[]).reduce(function(a,p){return a+num(p.qty);},0);},0);}
 
@@ -9209,7 +9041,7 @@ async function restoreBackupObject(bk){
   var phrase=prompt('الاستعادة هتستبدل البيانات الحالية. اكتب: استعادة');if(phrase!=='استعادة')return false;
   try{await createServerBackup('before-restore',true);}catch(e){if(!confirm('تعذّر عمل نسخة قبل الاستعادة على الخادم. أكمل بعد تنزيل نسخة محلية؟'))return false;window.exportBackup();}
   var itemRows=v.items.map(function(i){return {id:i.id,name:i.name,page:i.page,stock:i.stock,unit:i.unit||'زجاجة',min_stock:i.minStock||50,notes:i.notes||'',trade_name:i.tradeName||'',max_stock:i.maxStock==null?null:i.maxStock,unit_cost:i.unitCost==null?null:i.unitCost,supplier:i.supplier||'',barcode:i.barcode||'',lead_days:i.leadDays==null?null:i.leadDays,safety_days:i.safetyDays==null?null:i.safetyDays};});
-  var movRows=v.movements.map(function(m){return {id:m.id,serial:m.serial,type:m.type,item_id:m.itemId,item_name:m.itemName||'',qty:m.qty,doc_no:m.docNo||'',party:m.party||'',staff_id:m.staffId||'',staff_name:m.staffName||'',date:m.date,notes:m.notes||'',expiry:m.expiry||'',unit_cost:m.unitCost==null?null:m.unitCost,supplier:m.supplier||''};});
+  var movRows=v.movements.map(function(m){return {id:m.id,serial:m.serial,type:m.type,item_id:m.itemId,item_name:m.itemName||'',qty:m.qty,doc_no:m.docNo||'',party:m.party||'',staff_id:m.staffId||'',staff_name:m.staffName||'',date:m.date,notes:m.notes||'',expiry:'',unit_cost:m.unitCost==null?null:m.unitCost,supplier:m.supplier||''};});
   var staffRows=v.staff.map(function(x){return {id:x.id,name:x.name,role:x.role||'صيدلاني',phone:x.phone||''};});
   var ri=await rxBatchUpsert('items',itemRows),rm=await rxBatchUpsert('movements',movRows),rs=await rxBatchUpsert('staff',staffRows);
   var di={done:0,fail:0},dm={done:0,fail:0},ds={done:0,fail:0};
@@ -9268,7 +9100,7 @@ window.rxReplayQueue=async function(manual){
           // legacy single movement, batch-aware + idempotent atomic request
           var item=items.find(function(i){return i.id===e.itemId;});if(!item)throw new Error('الصنف لم يعد موجوداً');
           if(!rxValidQty(e.qty))throw new Error('كمية غير صالحة في الطابور');
-          var sreq={kind:e.type,docNo:e.docNo,party:e.party,staffId:e.staffId,staffName:e.staffName,date:e.date,notes:e.notes,unitCost:e.unitCost,supplier:e.supplier,items:[{itemId:e.itemId,itemName:item.name,unit:item.unit||'زجاجة',parts:[{expiry:e.expiry||'',qty:e.qty}]}]};
+          var sreq={kind:e.type,docNo:e.docNo,party:e.party,staffId:e.staffId,staffName:e.staffName,date:e.date,notes:e.notes,unitCost:e.unitCost,supplier:e.supplier,items:[{itemId:e.itemId,itemName:item.name,unit:item.unit||'زجاجة',parts:[{expiry:''||'',qty:e.qty}]}]};
           sreq._idem=e.idem||e.qid||e.id;
           if(e.type==='صرف'&&!e.force){var c=await rxValidateIssueRequest(sreq);if(!c.ok){await rxPendingAdd(sreq,c.blocked);rxQ.shift();done++;queueSave();continue;}}
           var atomic=await rxAtomicExecute(sreq);
@@ -9279,7 +9111,7 @@ window.rxReplayQueue=async function(manual){
             var ex=await fetch(SB_URL+'/rest/v1/movements?select=id&id=eq.'+encodeURIComponent(e.id),{headers:sbHeaders()});
             if(!ex.ok)throw new Error('تعذّر التحقق من الحركة');
             var exRows=await ex.json();if(exRows.length)throw new Error('الحركة موجودة على الخادم بالفعل');
-            var serial=await nextSerial(),mov={id:e.id,serial:serial,type:e.type,itemId:e.itemId,itemName:item.name,qty:e.qty,docNo:e.docNo,party:e.party,staffId:e.staffId,staffName:e.staffName,date:e.date,notes:e.notes,expiry:e.expiry,unitCost:e.unitCost,supplier:e.supplier,createdAt:e.queuedAt};
+            var serial=await nextSerial(),mov={id:e.id,serial:serial,type:e.type,itemId:e.itemId,itemName:item.name,qty:e.qty,docNo:e.docNo,party:e.party,staffId:e.staffId,staffName:e.staffName,date:e.date,notes:e.notes,expiry:'',unitCost:e.unitCost,supplier:e.supplier,createdAt:e.queuedAt};
             if(!(await sbSaveMovement(mov)))throw new Error('تعذّر حفظ الحركة');
             try{await applyStockDelta(item,e.type==='صرف'?-e.qty:e.qty,'حركة من الطابور #'+serial,mov.id,{allowNegative:!!e.force});}catch(err){await sbDelete('movements',mov.id);throw err;}
             movements.push(mov);movCounter=Math.max(movCounter,serial);
@@ -9331,11 +9163,9 @@ function renderManagement(){
   function tbl(headers,rows){return '<div class="tbl-wrap"><table><thead><tr>'+headers.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+(rows.length?rows.join(''):'<tr><td colspan="'+headers.length+'" style="text-align:center;color:var(--text2)">لا توجد بيانات</td></tr>')+'</tbody></table></div>';}
   host.innerHTML=
   '<div class="analysis-grid">'+
-    [['قيمة المخزن',money(d.totalValue)+' ج'],['أصناف نافذة',d.out.length],['تنفد خلال 30 يوم',soon.length],['دفعات قرب/منتهية الصلاحية',d.expiry.length],['حركات معلقة',(pendingMoves||[]).length],['طابور offline',rxQ.length],['إشعارات غير مقروءة',notifications.filter(function(n){return !notifReads[n.id]&&(!n.targetUserId||String(n.targetUserId)===String(meId()));}).length]].map(function(x){return '<div class="card" style="padding:14px"><div style="color:var(--text2);font-size:12px">'+x[0]+'</div><div style="font-size:22px;font-weight:900">'+x[1]+'</div></div>';}).join('')+'</div>'+
+    [['قيمة المخزن',money(d.totalValue)+' ج'],['أصناف نافذة',d.out.length],['تنفد خلال 30 يوم',soon.length],['حركات معلقة',(pendingMoves||[]).length],['طابور offline',rxQ.length],['إشعارات غير مقروءة',notifications.filter(function(n){return !notifReads[n.id]&&(!n.targetUserId||String(n.targetUserId)===String(meId()));}).length]].map(function(x){return '<div class="card" style="padding:14px"><div style="color:var(--text2);font-size:12px">'+x[0]+'</div><div style="font-size:22px;font-weight:900">'+x[1]+'</div></div>';}).join('')+'</div>'+
   '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">📉 توقع النفاد واقتراح الطلبية</div><button class="btn btn-green btn-sm" onclick="rxV9ExportReport(\'forecast\')">Excel</button></div><div class="card-body no-pad">'+
     tbl(['الصنف','الرصيد','محجوز','متاح','معدل/يوم','يكفي','النفاد المتوقع','حد أدنى/أقصى','مقترح'],sug.slice(0,50).map(function(x){var f=x.forecast;return '<tr><td><b>'+esc(x.item.name)+'</b></td><td>'+x.item.stock+'</td><td>'+f.reserved+'</td><td>'+f.available+'</td><td>'+f.daily.toFixed(2)+'</td><td>'+(isFinite(f.daysCover)?Math.floor(f.daysCover)+' يوم':'—')+'</td><td>'+esc(f.stockoutDate||'—')+'</td><td>'+x.item.minStock+' / '+(x.item.maxStock==null?'—':x.item.maxStock)+'</td><td><b>'+f.suggested+'</b></td></tr>';}))+'</div></div>'+
-  '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">⏳ الصلاحية وFEFO</div><button class="btn btn-green btn-sm" onclick="rxV9ExportReport(\'expiry\')">Excel</button></div><div class="card-body no-pad">'+
-    tbl(['الصنف','الصلاحية','الكمية','الحالة'],d.expiry.slice(0,50).map(function(x){return '<tr><td>'+esc(x.item.name)+'</td><td>'+x.expiry+'</td><td>'+x.qty+'</td><td>'+(x.expired?'<span class="badge badge-red">منتهية — لا تُصرف</span>':'<span class="badge badge-amber">باقي '+x.days+' يوم</span>')+'</td></tr>';}))+'</div></div>'+
   '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">💰 التكلفة وقيمة المخزن</div><button class="btn btn-green btn-sm" onclick="rxV9ExportReport(\'cost\')">Excel</button></div><div class="card-body no-pad">'+
     tbl(['الصنف','الرصيد','متوسط تكلفة','آخر تكلفة','المورد','القيمة'],d.costRows.slice(0,50).map(function(x){return '<tr><td>'+esc(x.item.name)+'</td><td>'+x.item.stock+'</td><td>'+money(x.cost.avg)+'</td><td>'+(x.cost.last==null?'—':money(x.cost.last))+'</td><td>'+esc(x.item.supplier||'—')+'</td><td><b>'+money(x.value)+'</b></td></tr>';}))+'</div></div>'+
   '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">🏥 تقرير الجهات</div><button class="btn btn-green btn-sm" onclick="rxV9ExportReport(\'party\')">Excel</button></div><div class="card-body no-pad">'+
@@ -9365,10 +9195,10 @@ function injectUI(){
     '<div class="fg"><label for="'+prefix+'Safety">أيام أمان</label><input id="'+prefix+'Safety" type="number" min="0"></div>');
   }
   addFields('addItemModal','ni');addFields('editItemModal','ei');
-  // movement cost/supplier + FEFO
+  // movement cost/supplier
   var bulk=document.getElementById('bulkRowsContainer');
-  if(bulk&&!document.getElementById('rxV9FefoBtn')){
-    bulk.insertAdjacentHTML('beforebegin','<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" class="btn btn-ghost btn-sm" id="rxV9FefoBtn" onclick="rxV9ApplyFEFO()">⏳ ترتيب FEFO</button><input id="boUnitCost" type="number" min="0" step="0.01" placeholder="تكلفة الوحدة (وارد)" style="max-width:170px"><input id="boSupplier" placeholder="المورد (وارد)" style="max-width:190px"></div>');
+  if(bulk&&!document.getElementById('boUnitCost')){
+    bulk.insertAdjacentHTML('beforebegin','<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="boUnitCost" type="number" min="0" step="0.01" placeholder="تكلفة الوحدة (وارد)" style="max-width:170px"><input id="boSupplier" placeholder="المورد (وارد)" style="max-width:190px"></div>');
   }
   var fQty=document.getElementById('fMovQty');
   if(fQty&&!document.getElementById('fMovUnitCost')){
@@ -9554,8 +9384,6 @@ async function v9SyncAll(force){
     var zero=items.filter(function(i){return i.stock<=0;}),low=items.filter(function(i){return i.stock>0&&i.stock<=i.minStock;});
     var sig='stock-'+isoDay(Date.now())+'-'+zero.map(function(i){return i.id;}).join(',')+'-'+low.map(function(i){return i.id;}).join(',');
     if((zero.length||low.length)&&lastNotifSig.stock!==sig){lastNotifSig.stock=sig;/* inbox only here to avoid push spam on every login; server cron/edge can send daily */await saveNotification({id:'stock-'+checksum(sig),type:zero.length?'out_of_stock':'low_stock',title:zero.length?zero.length+' صنف نافذ':low.length+' صنف تحت الحد الأدنى',body:zero.concat(low).slice(0,5).map(function(i){return i.name;}).join('، '),url:'./#management',tag:'stock',sig:sig,createdAt:new Date().toISOString(),createdBy:'RxStore'});}
-    var exp=expiryRows();var esig='expiry-'+isoDay(Date.now())+'-'+exp.map(function(x){return x.item.id+x.expiry;}).join(',');
-    if(exp.length&&lastNotifSig.expiry!==esig){lastNotifSig.expiry=esig;await saveNotification({id:'expiry-'+checksum(esig),type:'expiry',title:exp.length+' دفعة قرب/منتهية الصلاحية',body:exp.slice(0,5).map(function(x){return x.item.name+' '+x.expiry;}).join('، '),url:'./#management',tag:'expiry',sig:esig,createdAt:new Date().toISOString(),createdBy:'RxStore'});}
     refreshBell();renderBackupState();rxV9PushStatus();
   }catch(e){console.warn('v9 sync',e);}finally{v9SyncBusy=false;}
 }
