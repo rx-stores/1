@@ -813,6 +813,18 @@ html.night #dxQa div{background:#1A2E4A!important;border:1px solid #2B4466}
 html.night a{color:#93C5FD}
 html.night .stat-card .stat-lbl,html.night .stat-card>div>span,html.night .stat-card span:not([class]){color:#B9CAE2!important}
 html.night .stat-card{border-color:#2B4466}
+
+/* إصلاح جدول أصناف لوحة التحكم: جدول واحد بعرض الكارت كله */
+.dx .tbls,.dx .tbls.dxt-1,.dx .tbls.dxt-2{display:block!important;width:100%!important;max-width:100%!important}
+.dx .tbls .tw{width:100%!important;max-width:100%!important;overflow:hidden!important}
+.dx .tw table.dxit{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}
+.dx table.dxit col.c-nm{width:34%!important}
+.dx table.dxit col.c-st{width:16%!important}
+.dx table.dxit col.c-mn{width:18%!important}
+.dx table.dxit col.c-un{width:14%!important}
+.dx table.dxit col.c-sb{width:18%!important}
+.dx table.dxit thead th,.dx table.dxit tbody td{box-sizing:border-box!important}
+@media(max-width:768px){.dx .tw table.dxit{min-width:0!important}.dx table.dxit thead th{font-size:10.5px!important;padding:6px 4px!important}.dx table.dxit tbody td{font-size:11px!important;padding:0 4px!important}}
 </style>
 </head>
 <body>
@@ -3829,7 +3841,7 @@ function dxTables(list){
   const avail = Math.floor(box.clientWidth - 26); // كارت .p عنده padding 13 يمين وشمال
   _dxTblW = avail;
   const MIN_HALF = 360;              // أقل عرض يقدر يشيل عمود الاسم + 4 أعمدة
-  const two = avail >= (MIN_HALF * 2 + 18);
+  const two = false; // جدول واحد بعرض الكارت كله
   host.classList.toggle('dxt-2', two);
   host.classList.toggle('dxt-1', !two);
   const LBL = ['نافذ','تحت الحد','متاح'];
