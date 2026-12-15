@@ -3851,14 +3851,14 @@ function dxTables(list){
   host.classList.toggle('dxt-1', !two);
   const LBL = ['نافذ','تحت الحد','متاح'];
   const head = '<colgroup><col style="width:34%"><col style="width:16%"><col style="width:18%"><col style="width:14%"><col style="width:18%"></colgroup>'
-    + '<thead><tr><th>الصنف</th><th>الرصيد</th><th>الحد الأدنى</th><th>الوحدة</th><th>الحالة</th></tr></thead>';
+    + '<thead><tr><th style="width:34%">الصنف</th><th style="width:16%">الرصيد</th><th style="width:18%">الحد الأدنى</th><th style="width:14%">الوحدة</th><th style="width:18%">الحالة</th></tr></thead>';
   const row = i => {
     const st = dxStatus(i), nm = i.name || '';
     return '<tr class="dxr" onclick="viewItemMov(\'' + i.id + '\')">'
-      + '<td class="nm" title="' + dxEsc(nm) + '">' + dxEsc(nm) + '</td>'
-      + '<td class="n">' + dxN(i.stock) + '</td>'
-      + '<td class="n muted">' + dxN(i.minStock) + '</td>'
-      + '<td class="un" title="' + dxEsc(i.unit || 'زجاجة') + '">' + dxEsc(i.unit || 'زجاجة') + '</td>'
+      + '<td class="nm" style="width:34%" title="' + dxEsc(nm) + '">' + dxEsc(nm) + '</td>'
+      + '<td class="n" style="width:16%">' + dxN(i.stock) + '</td>'
+      + '<td class="n muted" style="width:18%">' + dxN(i.minStock) + '</td>'
+      + '<td class="un" style="width:14%" title="' + dxEsc(i.unit || 'زجاجة') + '">' + dxEsc(i.unit || 'زجاجة') + '</td>'
       + '<td class="sb-c"><span class="sb s' + st + '">' + LBL[st] + '</span></td></tr>';
   };
   const fill = n => new Array(Math.max(0, n)).fill('<tr class="dxr dxf" aria-hidden="true"><td class="nm">&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
@@ -8919,7 +8919,7 @@ async function pushPublicKey(){
     if(r.ok){var d=await r.json();if(d.publicKey){localStorage.setItem('rx_vapid_public',d.publicKey);return d.publicKey;}}}catch(e){}
   return cached;
 }
-async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-4',{scope:'./'});}
+async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-5',{scope:'./'});}
 window.rxV9PushStatus=async function(){
   var el=document.getElementById('rxPushStatus');if(!el)return;
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -9380,7 +9380,7 @@ setInterval(function(){if(window.RX_ROLE&&!document.hidden)v9SyncAll();},30000);
 // Service Worker registration + update notice
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js?v=table-icon-4',{scope:'./'}).then(function(reg){
+    navigator.serviceWorker.register('./sw.js?v=table-icon-5',{scope:'./'}).then(function(reg){
       reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){if(confirm('في تحديث جديد لـ RxStore. إعادة تحميل الآن؟'))location.reload();}});});
     }).catch(function(e){console.warn('SW register failed',e);});
   });
