@@ -4606,7 +4606,9 @@ async function sbLoadPending(){
   // جدول صفي أولًا، ثم app_settings القديم مع دمج لا استبدال
   try{
     const rows=await sbGet('rx_pending_moves');
-    rxPendingMerge(rows.map(function(r){return r.payload;}).filter(Boolean));
+    // الخادم هو المرجع: المعلقة اللي اتقبلت/اتحذفت من جهاز تاني ما ترجعش من كاش الموبايل
+    pendingMoves=rxNormalizePendingNoExpiry(rows.map(function(r){return r.payload;}).filter(function(x){return x&&x.id&&x.req&&!rxPendingTomb[x.id];})).sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))});
+    try{localStorage.setItem(RX_PENDING_KEY,JSON.stringify(pendingMoves));}catch(e){}
     try{renderPending();}catch(e){}
     return;
   }catch(e){}
@@ -6070,7 +6072,7 @@ async function saveEditMov(){
       Object.assign(mov,upd);
       if(rpc.data&&rpc.data.stocks)Object.keys(rpc.data.stocks).forEach(function(id){const it=items.find(i=>i.id===id);if(it)it.stock=parseFloat(rpc.data.stocks[id])||0;});
       save();renderAll();closeModal('editMovModal');alert('✅ تم تعديل الحركة بنجاح');ok=true;
-    }else if(!rpc.missing) throw new Error('فشل تعديل الحركة على الخادم');
+    }else if(!rpc.missing) throw new Error('فشل تعديل الحركة على الخادم: '+((rpc.data&&(rpc.data.message||rpc.data.details||rpc.data.hint))||rpc.status||''));
     else { // fallback قبل SQL
     { // تحذير لو التعديل هيخلي الرصيد سالباً (زي تحذير الحركة الجديدة)
       const _chk=async(it,d)=>{ if(!it||d>=0) return true; let cur; try{ cur=await sbFetchItemStock(it.id); }catch(_){ return true; } if(cur+d>=0) return true; const _nr=rxNegGate(it.name,Math.round((cur+d)*1000)/1000); if(_nr===null) return false; newNotes=(newNotes?newNotes+' | ':'')+'[رصيد سالب: '+_nr+']'; return true; };
@@ -8883,7 +8885,7 @@ async function pushPublicKey(){
     if(r.ok){var d=await r.json();if(d.publicKey){localStorage.setItem('rx_vapid_public',d.publicKey);return d.publicKey;}}}catch(e){}
   return cached;
 }
-async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-7',{scope:'./'});}
+async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-8',{scope:'./'});}
 window.rxV9PushStatus=async function(){
   var el=document.getElementById('rxPushStatus');if(!el)return;
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -9344,7 +9346,7 @@ setInterval(function(){if(window.RX_ROLE&&!document.hidden)v9SyncAll();},30000);
 // Service Worker registration + update notice
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js?v=table-icon-7',{scope:'./'}).then(function(reg){
+    navigator.serviceWorker.register('./sw.js?v=table-icon-8',{scope:'./'}).then(function(reg){
       reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){if(confirm('في تحديث جديد لـ RxStore. إعادة تحميل الآن؟'))location.reload();}});});
     }).catch(function(e){console.warn('SW register failed',e);});
   });
