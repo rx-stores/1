@@ -814,21 +814,35 @@ html.night a{color:#93C5FD}
 html.night .stat-card .stat-lbl,html.night .stat-card>div>span,html.night .stat-card span:not([class]){color:#B9CAE2!important}
 html.night .stat-card{border-color:#2B4466}
 
-/* إصلاح جدول أصناف لوحة التحكم: جدول واحد بعرض الكارت كله */
-.dx .tbls,.dx .tbls.dxt-1,.dx .tbls.dxt-2{display:block!important;width:100%!important;max-width:100%!important}
-.dx .tbls .tw{width:100%!important;max-width:100%!important;overflow:hidden!important}
-.dx .tw table.dxit{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}
-.dx table.dxit col.c-nm{width:34%!important}
-.dx table.dxit col.c-st{width:16%!important}
-.dx table.dxit col.c-mn{width:18%!important}
-.dx table.dxit col.c-un{width:14%!important}
-.dx table.dxit col.c-sb{width:18%!important}
-.dx table.dxit thead th,.dx table.dxit tbody td{box-sizing:border-box!important}
-@media(max-width:768px){.dx .tw table.dxit{min-width:0!important}.dx table.dxit thead th{font-size:10.5px!important;padding:6px 4px!important}.dx table.dxit tbody td{font-size:11px!important;padding:0 4px!important}}
-
-.dx #dxTbls{display:block!important;width:100%!important;max-width:100%!important}
-.dx #dxTbls .tw{display:block!important;width:100%!important;max-width:100%!important;overflow:hidden!important}
-.dx #dxTbls table.dxit{display:table!important;width:100%!important;min-width:100%!important;max-width:100%!important;table-layout:fixed!important;margin:0!important}
+/* جدول المخزون في لوحة التحكم: جدول واحد بعرض الكارت كله، أعمدة ثابتة ومتحاذية في اللاب والموبايل */
+.dx .r2{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)!important}
+.dx #dxTable{min-width:0!important}
+.dx #dxTbls,.dx #dxTbls.dxt-1,.dx #dxTbls.dxt-2{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important}
+.dx #dxTbls .tw{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important}
+.dx #dxTbls table.dxit{display:table!important;width:100%!important;min-width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;margin:0!important}
+.dx #dxTbls table.dxit thead{display:table-header-group!important}
+.dx #dxTbls table.dxit tbody{display:table-row-group!important}
+.dx #dxTbls table.dxit tr{display:table-row!important}
+.dx #dxTbls table.dxit th,.dx #dxTbls table.dxit td{display:table-cell!important;box-sizing:border-box!important;vertical-align:middle!important}
+.dx #dxTbls table.dxit col.c-nm,.dx #dxTbls table.dxit th:nth-child(1),.dx #dxTbls table.dxit td:nth-child(1){width:34%!important}
+.dx #dxTbls table.dxit col.c-st,.dx #dxTbls table.dxit th:nth-child(2),.dx #dxTbls table.dxit td:nth-child(2){width:16%!important}
+.dx #dxTbls table.dxit col.c-mn,.dx #dxTbls table.dxit th:nth-child(3),.dx #dxTbls table.dxit td:nth-child(3){width:18%!important}
+.dx #dxTbls table.dxit col.c-un,.dx #dxTbls table.dxit th:nth-child(4),.dx #dxTbls table.dxit td:nth-child(4){width:14%!important}
+.dx #dxTbls table.dxit col.c-sb,.dx #dxTbls table.dxit th:nth-child(5),.dx #dxTbls table.dxit td:nth-child(5){width:18%!important}
+.dx #dxTbls table.dxit thead th{text-align:center!important}
+.dx #dxTbls table.dxit thead th:first-child{text-align:right!important}
+.dx #dxTbls table.dxit tbody td.nm{text-align:right!important}
+.dx #dxTbls table.dxit tbody td.n,.dx #dxTbls table.dxit tbody td.un,.dx #dxTbls table.dxit tbody td.sb-c{text-align:center!important}
+@media(max-width:1200px){.dx .r2{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:768px){
+  .dx #dxTbls table.dxit col.c-nm,.dx #dxTbls table.dxit th:nth-child(1),.dx #dxTbls table.dxit td:nth-child(1){width:36%!important}
+  .dx #dxTbls table.dxit col.c-st,.dx #dxTbls table.dxit th:nth-child(2),.dx #dxTbls table.dxit td:nth-child(2){width:14%!important}
+  .dx #dxTbls table.dxit col.c-mn,.dx #dxTbls table.dxit th:nth-child(3),.dx #dxTbls table.dxit td:nth-child(3){width:16%!important}
+  .dx #dxTbls table.dxit col.c-un,.dx #dxTbls table.dxit th:nth-child(4),.dx #dxTbls table.dxit td:nth-child(4){width:12%!important}
+  .dx #dxTbls table.dxit col.c-sb,.dx #dxTbls table.dxit th:nth-child(5),.dx #dxTbls table.dxit td:nth-child(5){width:22%!important}
+  .dx #dxTbls table.dxit thead th{font-size:10.5px!important;padding:6px 4px!important}
+  .dx #dxTbls table.dxit tbody td{font-size:11px!important;padding:0 4px!important}
+}
 </style>
 </head>
 <body>
@@ -3814,19 +3828,19 @@ function dxTables(list){
   host.classList.toggle('dxt-2', two);
   host.classList.toggle('dxt-1', !two);
   const LBL = ['نافذ','تحت الحد','متاح'];
-  const head = '<colgroup><col style="width:34%"><col style="width:16%"><col style="width:18%"><col style="width:14%"><col style="width:18%"></colgroup>'
-    + '<thead><tr><th style="width:34%">الصنف</th><th style="width:16%">الرصيد</th><th style="width:18%">الحد الأدنى</th><th style="width:14%">الوحدة</th><th style="width:18%">الحالة</th></tr></thead>';
+  const head = '<colgroup><col class="c-nm"><col class="c-st"><col class="c-mn"><col class="c-un"><col class="c-sb"></colgroup>'
+    + '<thead><tr><th>الصنف</th><th>الرصيد</th><th>الحد الأدنى</th><th>الوحدة</th><th>الحالة</th></tr></thead>';
   const row = i => {
     const st = dxStatus(i), nm = i.name || '';
     return '<tr class="dxr" onclick="viewItemMov(\'' + i.id + '\')">'
-      + '<td class="nm" style="width:34%" title="' + dxEsc(nm) + '">' + dxEsc(nm) + '</td>'
-      + '<td class="n" style="width:16%">' + dxN(i.stock) + '</td>'
-      + '<td class="n muted" style="width:18%">' + dxN(i.minStock) + '</td>'
-      + '<td class="un" style="width:14%" title="' + dxEsc(i.unit || 'زجاجة') + '">' + dxEsc(i.unit || 'زجاجة') + '</td>'
+      + '<td class="nm" title="' + dxEsc(nm) + '">' + dxEsc(nm) + '</td>'
+      + '<td class="n">' + dxN(i.stock) + '</td>'
+      + '<td class="n muted">' + dxN(i.minStock) + '</td>'
+      + '<td class="un" title="' + dxEsc(i.unit || 'زجاجة') + '">' + dxEsc(i.unit || 'زجاجة') + '</td>'
       + '<td class="sb-c"><span class="sb s' + st + '">' + LBL[st] + '</span></td></tr>';
   };
   const fill = n => new Array(Math.max(0, n)).fill('<tr class="dxr dxf" aria-hidden="true"><td class="nm">&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
-  const tbl = rows => '<div class="tw" style="width:100%"><table class="dxit" style="width:100%;table-layout:fixed">' + head + '<tbody>' + rows.map(row).join('') + '</tbody></table></div>';
+  const tbl = rows => '<div class="tw"><table class="dxit">' + head + '<tbody>' + rows.map(row).join('') + '</tbody></table></div>';
   if(two){
     const half = Math.ceil(list2.length / 2);
     const a = list2.slice(0, half), b = list2.slice(half);
@@ -5826,6 +5840,7 @@ function gotoPage(p){
   const info=titles[p]||['—','—'];
   document.getElementById('topTitle').textContent=info[0];
   document.getElementById('topSub').textContent=info[1];
+  if(p==='dashboard')setTimeout(function(){try{if(typeof dxTables==='function'&&_dxTblList&&_dxTblList.length)dxTables(_dxTblList);}catch(e){}},60);
   if(p==='reports')renderAvg();
   if(p==='inventory')renderInventoryHistory();
   if(p==='talaf')renderTalaf();
@@ -8885,7 +8900,7 @@ async function pushPublicKey(){
     if(r.ok){var d=await r.json();if(d.publicKey){localStorage.setItem('rx_vapid_public',d.publicKey);return d.publicKey;}}}catch(e){}
   return cached;
 }
-async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-11',{scope:'./'});}
+async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-12',{scope:'./'});}
 window.rxV9PushStatus=async function(){
   var el=document.getElementById('rxPushStatus');if(!el)return;
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -9352,7 +9367,7 @@ setInterval(function(){if(window.RX_ROLE&&!document.hidden)v9SyncAll();},30000);
 // Service Worker registration + update notice
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js?v=table-icon-11',{scope:'./'}).then(function(reg){
+    navigator.serviceWorker.register('./sw.js?v=table-icon-12',{scope:'./'}).then(function(reg){
       reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){if(confirm('في تحديث جديد لـ RxStore. إعادة تحميل الآن؟'))location.reload();}});});
     }).catch(function(e){console.warn('SW register failed',e);});
   });
