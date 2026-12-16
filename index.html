@@ -8885,7 +8885,7 @@ async function pushPublicKey(){
     if(r.ok){var d=await r.json();if(d.publicKey){localStorage.setItem('rx_vapid_public',d.publicKey);return d.publicKey;}}}catch(e){}
   return cached;
 }
-async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-10',{scope:'./'});}
+async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-11',{scope:'./'});}
 window.rxV9PushStatus=async function(){
   var el=document.getElementById('rxPushStatus');if(!el)return;
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -9117,6 +9117,12 @@ window.rxV9ExportReport=function(kind){
   else rows=[['الصنف','الرصيد','آخر حركة']].concat((kind==='stagnant'?d.stagnant:d.out).map(function(x){return [x.item.name,x.item.stock,x.lastDate||'—'];}));
   toXLS(rows,'RxStore-v12-'+kind+'-'+isoDay(Date.now()));
 };
+/* ---------- management dashboard click-through ---------- */
+window.rxMgmtGoItems=function(f){gotoPage('items');var s=document.getElementById('itemSearch');if(s)s.value='';var sel=document.getElementById('itemFilter');if(sel)sel.value=f||'';if(typeof filterItems==='function')filterItems();};
+window.rxMgmtScrollForecast=function(){var el=document.getElementById('rxMgmtForecast');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
+window.rxMgmtGoPending=function(){gotoPage('movements');setTimeout(function(){var el=document.getElementById('pendingCard');if(el&&el.style.display!=='none')el.scrollIntoView({behavior:'smooth',block:'start'});},180);};
+window.rxMgmtOpenNotifs=function(){var p=document.getElementById('bellPanel');if(!p&&typeof tbBellClick==='function')tbBellClick();try{_rxBellFilter='u';}catch(e){}if(typeof rxBellRender==='function')rxBellRender();};
+window.rxMgmtGoParty=function(row){var party=row.getAttribute('data-party')||'';var out=Number(row.getAttribute('data-out')||0);gotoPage('analytics');setTimeout(function(){var type=document.getElementById('analyticsType');if(type)type.value=out>0?'صرف':'وارد';if(typeof fillAnalyticsParties==='function')fillAnalyticsParties();var sel=document.getElementById('analyticsParty');var found=false;if(sel){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===party){found=true;break;}}}if(found){sel.value=party;if(typeof renderAnalytics==='function')renderAnalytics();return;}gotoPage('movements');var q=document.getElementById('movSearch');if(q)q.value=party==='—'?'':party;if(typeof filterMovements==='function')filterMovements();},200);};
 function renderManagement(){
   var host=document.getElementById('rxV9Management');if(!host)return;
   var d=reportData();
@@ -9125,13 +9131,13 @@ function renderManagement(){
   function tbl(headers,rows){return '<div class="tbl-wrap"><table><thead><tr>'+headers.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+(rows.length?rows.join(''):'<tr><td colspan="'+headers.length+'" style="text-align:center;color:var(--text2)">لا توجد بيانات</td></tr>')+'</tbody></table></div>';}
   host.innerHTML=
   '<div class="analysis-grid">'+
-    [['إجمالي الأصناف',items.length],['أصناف نافذة',d.out.length],['تنفد خلال 30 يوم',soon.length],['حركات معلقة',(pendingMoves||[]).length],['طابور offline',rxQ.length],['إشعارات غير مقروءة',notifications.filter(function(n){return !notifReads[n.id]&&(!n.targetUserId||String(n.targetUserId)===String(meId()));}).length]].map(function(x){return '<div class="card" style="padding:14px"><div style="color:var(--text2);font-size:12px">'+x[0]+'</div><div style="font-size:22px;font-weight:900">'+x[1]+'</div></div>';}).join('')+'</div>'+
-  '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">📉 توقع النفاد واقتراح الطلبية</div><button class="btn btn-green btn-sm" onclick="rxV9ExportReport(\'forecast\')">Excel</button></div><div class="card-body no-pad">'+
-    tbl(['الصنف','الرصيد','محجوز','متاح','معدل/يوم','يكفي','النفاد المتوقع','حد أدنى/أقصى','مقترح'],sug.slice(0,50).map(function(x){var f=x.forecast;return '<tr><td><b>'+esc(x.item.name)+'</b></td><td>'+x.item.stock+'</td><td>'+f.reserved+'</td><td>'+f.available+'</td><td>'+f.daily.toFixed(2)+'</td><td>'+(isFinite(f.daysCover)?Math.floor(f.daysCover)+' يوم':'—')+'</td><td>'+esc(f.stockoutDate||'—')+'</td><td>'+x.item.minStock+' / '+(x.item.maxStock==null?'—':x.item.maxStock)+'</td><td><b>'+f.suggested+'</b></td></tr>';}))+'</div></div>'+
+    [['إجمالي الأصناف',items.length,"rxMgmtGoItems('')",'فتح الأصناف'],['أصناف نافذة',d.out.length,"rxMgmtGoItems('out')",'عرض الأصناف النافذة'],['تنفد خلال 30 يوم',soon.length,'rxMgmtScrollForecast()','عرض توقع النفاد'],['حركات معلقة',(pendingMoves||[]).length,'rxMgmtGoPending()','عرض الحركات المعلقة'],['طابور offline',rxQ.length,'rxOpenQueue()','فتح طابور عدم الاتصال'],['إشعارات غير مقروءة',notifications.filter(function(n){return !notifReads[n.id]&&(!n.targetUserId||String(n.targetUserId)===String(meId()));}).length,'rxMgmtOpenNotifs()','فتح الإشعارات غير المقروءة']].map(function(x){return '<div class="card" role="button" tabindex="0" title="'+x[3]+'" onclick="'+x[2]+'" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" style="padding:14px;cursor:pointer"><div style="color:var(--text2);font-size:12px">'+x[0]+'</div><div style="font-size:22px;font-weight:900">'+x[1]+'</div><div style="color:var(--text2);font-size:11px;margin-top:2px">اضغط للفتح ›</div></div>';}).join('')+'</div>'+
+  '<div class="card" id="rxMgmtForecast" style="margin-top:14px;scroll-margin-top:80px"><div class="card-header"><div class="card-title">📉 توقع النفاد واقتراح الطلبية</div><button class="btn btn-green btn-sm" onclick="rxV9ExportReport(\'forecast\')">Excel</button></div><div class="card-body no-pad">'+
+    tbl(['الصنف','الرصيد','محجوز','متاح','معدل/يوم','يكفي','النفاد المتوقع','حد أدنى/أقصى','مقترح'],sug.slice(0,50).map(function(x){var f=x.forecast;return '<tr style="cursor:pointer" title="عرض حركات الصنف" onclick="viewItemMov(\''+esc(x.item.id)+'\')"><td><b>'+esc(x.item.name)+'</b></td><td>'+x.item.stock+'</td><td>'+f.reserved+'</td><td>'+f.available+'</td><td>'+f.daily.toFixed(2)+'</td><td>'+(isFinite(f.daysCover)?Math.floor(f.daysCover)+' يوم':'—')+'</td><td>'+esc(f.stockoutDate||'—')+'</td><td>'+x.item.minStock+' / '+(x.item.maxStock==null?'—':x.item.maxStock)+'</td><td><b>'+f.suggested+'</b></td></tr>';}))+'</div></div>'+
 
   '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">🏥 تقرير الجهات</div><button class="btn btn-green btn-sm" onclick="rxV9ExportReport(\'party\')">Excel</button></div><div class="card-body no-pad">'+
-    tbl(['الجهة','وارد','صرف','حركات'],d.byParty.slice(0,50).map(function(x){return '<tr><td>'+esc(x.party)+'</td><td>'+x.inQty+'</td><td>'+x.outQty+'</td><td>'+x.count+'</td></tr>';}))+'</div></div>'+
-  '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">🧊 راكد ونافذ</div><div><button class="btn btn-ghost btn-sm" onclick="rxV9ExportReport(\'stagnant\')">راكد Excel</button> <button class="btn btn-ghost btn-sm" onclick="rxV9ExportReport(\'out\')">نافذ Excel</button></div></div><div class="card-body">راكد 90 يوم فأكثر: <b>'+d.stagnant.length+'</b> · نافذ: <b>'+d.out.length+'</b></div></div>';
+    tbl(['الجهة','وارد','صرف','حركات'],d.byParty.slice(0,50).map(function(x){return '<tr style="cursor:pointer" title="تحليل الجهة" data-party="'+esc(x.party)+'" data-out="'+x.outQty+'" onclick="rxMgmtGoParty(this)"><td>'+esc(x.party)+'</td><td>'+x.inQty+'</td><td>'+x.outQty+'</td><td>'+x.count+'</td></tr>';}))+'</div></div>'+
+  '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">🧊 راكد ونافذ</div><div><button class="btn btn-ghost btn-sm" onclick="rxV9ExportReport(\'stagnant\')">راكد Excel</button> <button class="btn btn-ghost btn-sm" onclick="rxV9ExportReport(\'out\')">نافذ Excel</button></div></div><div class="card-body">راكد 90 يوم فأكثر: <b>'+d.stagnant.length+'</b> · <span role="button" tabindex="0" title="عرض الأصناف النافذة" onclick="rxMgmtGoItems(\'out\')" onkeydown="if(event.key===\'Enter\')this.click()" style="cursor:pointer;text-decoration:underline">نافذ: <b>'+d.out.length+'</b></span></div></div>';
 }
 window.renderManagement=renderManagement;
 
@@ -9346,7 +9352,7 @@ setInterval(function(){if(window.RX_ROLE&&!document.hidden)v9SyncAll();},30000);
 // Service Worker registration + update notice
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js?v=table-icon-10',{scope:'./'}).then(function(reg){
+    navigator.serviceWorker.register('./sw.js?v=table-icon-11',{scope:'./'}).then(function(reg){
       reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){if(confirm('في تحديث جديد لـ RxStore. إعادة تحميل الآن؟'))location.reload();}});});
     }).catch(function(e){console.warn('SW register failed',e);});
   });
