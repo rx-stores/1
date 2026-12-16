@@ -3390,7 +3390,7 @@ function renderAll(){
   fillAnalyticsParties();
   if(document.getElementById('analyticsParty')&&document.getElementById('analyticsParty').value) renderAnalytics();
   renderItemsTable();
-  renderMovTable();
+  if(typeof filterMovements==='function') filterMovements(); else renderMovTable();
   renderStaff();
   renderInventoryHistory();
   renderAvg();
@@ -8885,7 +8885,7 @@ async function pushPublicKey(){
     if(r.ok){var d=await r.json();if(d.publicKey){localStorage.setItem('rx_vapid_public',d.publicKey);return d.publicKey;}}}catch(e){}
   return cached;
 }
-async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-8',{scope:'./'});}
+async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-9',{scope:'./'});}
 window.rxV9PushStatus=async function(){
   var el=document.getElementById('rxPushStatus');if(!el)return;
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -9346,7 +9346,7 @@ setInterval(function(){if(window.RX_ROLE&&!document.hidden)v9SyncAll();},30000);
 // Service Worker registration + update notice
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js?v=table-icon-8',{scope:'./'}).then(function(reg){
+    navigator.serviceWorker.register('./sw.js?v=table-icon-9',{scope:'./'}).then(function(reg){
       reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){if(confirm('في تحديث جديد لـ RxStore. إعادة تحميل الآن؟'))location.reload();}});});
     }).catch(function(e){console.warn('SW register failed',e);});
   });
