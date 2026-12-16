@@ -8885,7 +8885,7 @@ async function pushPublicKey(){
     if(r.ok){var d=await r.json();if(d.publicKey){localStorage.setItem('rx_vapid_public',d.publicKey);return d.publicKey;}}}catch(e){}
   return cached;
 }
-async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-9',{scope:'./'});}
+async function swReg(){if(!('serviceWorker' in navigator))throw new Error('المتصفح لا يدعم Service Worker');return navigator.serviceWorker.register('./sw.js?v=table-icon-10',{scope:'./'});}
 window.rxV9PushStatus=async function(){
   var el=document.getElementById('rxPushStatus');if(!el)return;
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -9130,7 +9130,7 @@ function renderManagement(){
     tbl(['الصنف','الرصيد','محجوز','متاح','معدل/يوم','يكفي','النفاد المتوقع','حد أدنى/أقصى','مقترح'],sug.slice(0,50).map(function(x){var f=x.forecast;return '<tr><td><b>'+esc(x.item.name)+'</b></td><td>'+x.item.stock+'</td><td>'+f.reserved+'</td><td>'+f.available+'</td><td>'+f.daily.toFixed(2)+'</td><td>'+(isFinite(f.daysCover)?Math.floor(f.daysCover)+' يوم':'—')+'</td><td>'+esc(f.stockoutDate||'—')+'</td><td>'+x.item.minStock+' / '+(x.item.maxStock==null?'—':x.item.maxStock)+'</td><td><b>'+f.suggested+'</b></td></tr>';}))+'</div></div>'+
 
   '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">🏥 تقرير الجهات</div><button class="btn btn-green btn-sm" onclick="rxV9ExportReport(\'party\')">Excel</button></div><div class="card-body no-pad">'+
-    tbl(['الجهة','وارد','صرف','حركات'],d.byParty.slice(0,50).map(function(x){return '<tr><td>'+esc(x.party)+'</td><td>'+x.inQty+'</td><td>'+x.outQty+'</td><td>'+x.count+'</td><td>'+money(x.value)+'</td></tr>';}))+'</div></div>'+
+    tbl(['الجهة','وارد','صرف','حركات'],d.byParty.slice(0,50).map(function(x){return '<tr><td>'+esc(x.party)+'</td><td>'+x.inQty+'</td><td>'+x.outQty+'</td><td>'+x.count+'</td></tr>';}))+'</div></div>'+
   '<div class="card" style="margin-top:14px"><div class="card-header"><div class="card-title">🧊 راكد ونافذ</div><div><button class="btn btn-ghost btn-sm" onclick="rxV9ExportReport(\'stagnant\')">راكد Excel</button> <button class="btn btn-ghost btn-sm" onclick="rxV9ExportReport(\'out\')">نافذ Excel</button></div></div><div class="card-body">راكد 90 يوم فأكثر: <b>'+d.stagnant.length+'</b> · نافذ: <b>'+d.out.length+'</b></div></div>';
 }
 window.renderManagement=renderManagement;
@@ -9346,7 +9346,7 @@ setInterval(function(){if(window.RX_ROLE&&!document.hidden)v9SyncAll();},30000);
 // Service Worker registration + update notice
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js?v=table-icon-9',{scope:'./'}).then(function(reg){
+    navigator.serviceWorker.register('./sw.js?v=table-icon-10',{scope:'./'}).then(function(reg){
       reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){if(nw.state==='installed'&&navigator.serviceWorker.controller){if(confirm('في تحديث جديد لـ RxStore. إعادة تحميل الآن؟'))location.reload();}});});
     }).catch(function(e){console.warn('SW register failed',e);});
   });
